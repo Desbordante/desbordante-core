@@ -112,13 +112,13 @@ void ConstantExpansion::ExpandConstants(Entries& entries, size_t replaced_index,
     auto accumulated_support =
             CalculateAccumulatedSupport(valid_constants, cluster_representatives, cover);
 
-    FilterValidConstants(entries, replaced_index, valid_constants, pruning_strategy, create_entry);
+    FilterForSupport(valid_constants, pruning_strategy, accumulated_support, support_mode,
+                     parent_pattern.GetSupport());
     if (!valid_constants.any()) {
         return;
     }
 
-    FilterForSupport(valid_constants, pruning_strategy, accumulated_support, support_mode,
-                     parent_pattern.GetSupport());
+    FilterValidConstants(entries, replaced_index, valid_constants, pruning_strategy, create_entry);
     if (!valid_constants.any()) {
         return;
     }
