@@ -73,6 +73,7 @@ jobs:
         with:
           os: ${{ matrix.os }}
           toolset: ${{ matrix.toolset }}
+          ccache-key: bindings-${{ matrix.os }}-${{ matrix.toolset }}
       - name: Build pip package
         shell: bash
         run: |
