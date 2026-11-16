@@ -1,12 +1,52 @@
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
 #include <gtest/gtest.h>
 
 #include "core/algorithms/algo_factory.h"
 #include "core/algorithms/fd/tane/tane.h"
 #include "core/config/names.h"
+#include "core/util/enum_to_str.h"
 #include "tests/common/all_csv_configs.h"
+#include "tests/common/csv_config_util.h"
 
 namespace tests {
 namespace onam = config::names;
+
+namespace {
+
+constexpr config::ErrorType kTaneTolerance = 1e-10;
+
+std::unique_ptr<algos::Tane> RunTane(algos::AfdErrorMeasure measure, config::ErrorType max_error,
+                                     config::MaxLhsType max_lhs, CSVConfig const& csv_config) {
+    algos::StdParamsMap params{{onam::kCsvConfig, csv_config},
+                               {onam::kError, max_error},
+                               {onam::kAfdErrorMeasure, measure},
+                               {onam::kMaximumLhs, max_lhs}};
+    auto tane = algos::CreateAndLoadAlgorithm<algos::Tane>(params);
+    tane->Execute();
+    return tane;
+}
+
+::AFD const& FindAfd(algos::Tane const& tane, std::vector<model::ColumnIndex> const& lhs,
+                     model::ColumnIndex rhs) {
+    for (::AFD const& afd : tane.AfdList()) {
+        if (afd.GetLhsIndices() == lhs && afd.GetRhsIndex() == rhs) return afd;
+    }
+    ::testing::Message message;
+    message << "Expected AFD was not found in TANE results: lhs=" << ::testing::PrintToString(lhs)
+            << ", rhs=" << rhs << "\nActual AFDs (" << tane.AfdList().size() << "):";
+    for (::AFD const& afd : tane.AfdList()) {
+        message << "\n  " << afd.ToShortString() << ", error=" << afd.GetThreshold();
+    }
+    throw std::runtime_error(message.GetString());
+}
+
+}  // namespace
+
+// ---- Legacy mining-result checks ----
 
 struct TaneMiningParams {
     unsigned int result_hash;
@@ -50,5 +90,65 @@ INSTANTIATE_TEST_SUITE_P(
                 TaneMiningParams(47878, 0.01, algos::AfdErrorMeasure::kRho, kIris),
                 TaneMiningParams(41837, 0.1, algos::AfdErrorMeasure::kRho, kNeighbors10k),
                 TaneMiningParams(41837, 0.01, algos::AfdErrorMeasure::kRho, kNeighbors10k)));
+
+// ---- Empty-LHS and one-row inputs ----
+
+struct TaneEdgeCaseParams {
+    algos::AfdErrorMeasure measure;
+    config::ErrorType empty_lhs_error;
+};
+
+class TestTaneAfdEdgeCases : public ::testing::TestWithParam<TaneEdgeCaseParams> {};
+
+TEST_P(TestTaneAfdEdgeCases, EmptyLhsError) {
+    auto const& p = GetParam();
+    auto tane = RunTane(p.measure, 1.0, 0, kTestFD);
+
+    ::AFD const& afd = FindAfd(*tane, {}, 3);
+    EXPECT_NEAR(afd.GetThreshold(), p.empty_lhs_error, kTaneTolerance);
+
+    // Column 0 is constant, so the empty-LHS dependency holds exactly.
+    ::AFD const& constant_afd = FindAfd(*tane, {}, 0);
+    EXPECT_EQ(constant_afd.GetThreshold(), 0);
+}
+
+TEST_P(TestTaneAfdEdgeCases, OneRowDependencies) {
+    auto const& p = GetParam();
+    CSVConfig const one_row{kTestDataDir / "OneRow.csv", ',', true};
+    for (config::MaxLhsType max_lhs : {0, 1}) {
+        SCOPED_TRACE(::testing::Message() << "maximum LHS size=" << max_lhs);
+        for (config::ErrorType max_error : {0.0, 1.0}) {
+            SCOPED_TRACE(::testing::Message() << "maximum error=" << max_error);
+            auto tane = RunTane(p.measure, max_error, max_lhs, one_row);
+
+            // Both columns are constant. TANE reports the two empty-LHS dependencies
+            // and skips larger LHSs because those dependencies would not be minimal.
+            EXPECT_EQ(tane->AfdList().size(), 2);
+            for (model::ColumnIndex rhs : {0, 1}) {
+                SCOPED_TRACE(::testing::Message() << "RHS column=" << rhs);
+                ::AFD const& afd = FindAfd(*tane, {}, rhs);
+                EXPECT_EQ(afd.GetThreshold(), 0.0);
+            }
+        }
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(
+        AllMeasures, TestTaneAfdEdgeCases,
+        ::testing::Values(TaneEdgeCaseParams{algos::AfdErrorMeasure::kG1, 45.0 / 66.0},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kPdep, 5.0 / 8.0},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kTau, 1},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kMuPlus, 1},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kRho, 3.0 / 4.0},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kFi, 1},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kG2, 1},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kG3, 1.0 / 2.0},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kG1S, 1},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kRfiPlus, 1},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kRfiPrimePlus, 1},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kSfi, 1},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kG1Prime, 45.0 / 63.0},
+                          TaneEdgeCaseParams{algos::AfdErrorMeasure::kG3Prime, 6.0 / 11.0}),
+        [](auto const& info) { return std::string{util::EnumToStr(info.param.measure)}; });
 
 }  // namespace tests
