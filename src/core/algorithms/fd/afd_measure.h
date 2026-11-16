@@ -14,7 +14,13 @@ enum class DESBORDANTE_EXPORT AfdMeasure : char {
     kRho,
     kFi,
     kG2,
-    kG3
+    kG3,
+    kG1S,
+    kRfiPlus,
+    kRfiPrimePlus,
+    kSfi,
+    kG1Prime,
+    kG3Prime
 };
 
 // Preserve the old type name for existing C++ callers.
