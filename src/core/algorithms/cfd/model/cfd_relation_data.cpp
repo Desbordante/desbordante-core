@@ -13,6 +13,14 @@ size_t CFDRelationData::GetNumRows() const {
     return data_rows_.size();
 }
 
+std::size_t CFDRelationData::GetNumItems() const {
+    return items_.size();
+}
+
+std::vector<Transaction> const& CFDRelationData::GetDataRows() const {
+    return data_rows_;
+}
+
 std::unique_ptr<CFDRelationData> CFDRelationData::CreateFrom(model::IDatasetStream& data_stream) {
     size_t num_columns = data_stream.GetNumberOfColumns();
     std::vector<CFDColumnData::ItemDictionary> item_dictionaries(num_columns);
