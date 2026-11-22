@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/functional/hash.hpp>
 #include <pybind11/stl.h>
 
 #include "core/algorithms/rfd/distance_metric.h"
@@ -12,6 +11,7 @@
 #include "core/config/exceptions.h"
 #include "core/util/custom_metric/custom_metric.h"
 #include "python_bindings/py_util/bind_primitive.h"
+#include "python_bindings/py_util/vector_to_tuple.h"
 
 namespace py = pybind11;
 using algos::rfd::GaRfd;
@@ -91,10 +91,7 @@ void BindGaRfd(py::module_& main_module) {
             .def("__ge__", [](RFD const& a, RFD const& b) { return a >= b; })
             .def("__hash__",
                  [](RFD const& r) {
-                     std::size_t seed =
-                             boost::hash_range(r.lhs_indices.cbegin(), r.lhs_indices.cend());
-                     boost::hash_combine(seed, r.rhs_index);
-                     return static_cast<std::int64_t>(seed);
+                     return py::hash(py::make_tuple(VectorToTuple(r.lhs_indices), r.rhs_index));
                  })
             .def(py::pickle(
                     [](RFD const& rfd) {
