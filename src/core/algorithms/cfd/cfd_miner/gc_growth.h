@@ -12,6 +12,8 @@
 
 namespace algos::cfd {
 
+class CFDRelationData;
+
 class GCGrowth {
 public:
     struct Generator {
@@ -36,6 +38,7 @@ private:
     using MatchingNodes = std::vector<Node const*>;
     using Extensions = std::map<std::size_t, MatchingNodes>;
 
+    CFDRelationData const& relation_;
     std::unique_ptr<Node> root_;
     std::unordered_map<Item, std::vector<Node const*>> headers_;
     std::unordered_map<Item, std::size_t> item_to_index_;
@@ -45,7 +48,7 @@ private:
     std::size_t min_support_;
     std::size_t max_lhs_;
 
-    void BuildTree(std::vector<Transaction> const& transactions);
+    void BuildTree();
     Itemset GetPath(Node const* node) const;
     Extensions FindExtensions(MatchingNodes const& matching_nodes, std::size_t extension_end) const;
     Itemset ComputeClosure(MatchingNodes const& prefixes) const;
@@ -53,8 +56,10 @@ private:
     void MineGenerators();
 
 public:
-    ClosedToFree Mine(std::vector<Transaction> const& transaction, std::size_t min_support,
-                      std::size_t max_lhs);
+    GCGrowth(CFDRelationData const& relation, std::size_t min_support, std::size_t max_lhs);
+
+    // Each instance is used for a single mining run.
+    ClosedToFree Mine();
 };
 
 }  // namespace algos::cfd

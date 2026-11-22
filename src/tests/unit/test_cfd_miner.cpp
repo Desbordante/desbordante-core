@@ -81,4 +81,8 @@ TEST(CFDMinerTest, RejectsZeroMaximumLhsSize) {
     EXPECT_THROW(CreateAlgorithm(kTennis, 4, 0), config::ConfigurationError);
 }
 
+TEST(CFDMinerTest, RejectsZeroMinimumSupport) {
+    EXPECT_THROW(CreateAlgorithm(kTennis, 0, 3), config::ConfigurationError);
+}
+
 }  // namespace tests

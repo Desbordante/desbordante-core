@@ -48,14 +48,12 @@ void CFDMiner::MakeExecuteOptsAvailable() {
 void CFDMiner::ResetStateCFD() {}
 
 void CFDMiner::ExecuteInternal() {
-    std::vector<Transaction> transactions;
-    transactions.reserve(relation_->GetNumRows());
-    for (std::size_t row = 0; row < relation_->GetNumRows(); ++row) {
-        transactions.push_back(relation_->GetRow(row));
+    if (relation_->GetNumRows() < min_support_) {
+        return;
     }
 
-    GCGrowth miner;
-    auto closed_to_free = miner.Mine(transactions, min_support_, max_lhs_);
+    GCGrowth miner(*relation_, min_support_, max_lhs_);
+    auto closed_to_free = miner.Mine();
     std::map<Itemset, Itemset const*> generator_to_closure;
     for (auto const& [closure, generators] : closed_to_free) {
         for (auto const& generator : generators) {

@@ -2,66 +2,43 @@
 
 #include <algorithm>
 #include <iterator>
-#include <stdexcept>
 #include <utility>
+
+#include "core/algorithms/cfd/model/cfd_relation_data.h"
 
 namespace algos::cfd {
 
-GCGrowth::ClosedToFree GCGrowth::Mine(std::vector<Transaction> const& transactions,
-                                      std::size_t min_support, std::size_t max_lhs) {
-    if (min_support == 0) {
-        throw std::invalid_argument("Minimum support must be greater than zero.");
-    }
+GCGrowth::GCGrowth(CFDRelationData const& relation, std::size_t min_support, std::size_t max_lhs)
+    : relation_(relation), min_support_(min_support), max_lhs_(max_lhs) {}
 
-    headers_.clear();
-    root_.reset();
-    item_to_index_.clear();
-    gen_to_supp_.clear();
-    closed_to_free_.clear();
-    items_.clear();
-    min_support_ = min_support;
-    max_lhs_ = max_lhs;
-
-    if (transactions.size() < min_support) {
-        return {};
-    }
-
-    BuildTree(transactions);
-    gen_to_supp_.emplace(Itemset{}, transactions.size());
-    closed_to_free_[ComputeClosure({root_.get()})].push_back({{}, transactions.size()});
+GCGrowth::ClosedToFree GCGrowth::Mine() {
+    BuildTree();
+    gen_to_supp_.emplace(Itemset{}, relation_.GetNumRows());
+    closed_to_free_[ComputeClosure({root_.get()})].push_back({{}, relation_.GetNumRows()});
     MineGenerators();
 
     return std::move(closed_to_free_);
 }
 
-void GCGrowth::BuildTree(std::vector<Transaction> const& transactions) {
-    std::unordered_map<Item, std::size_t> frequencies;
-    for (auto row : transactions) {
-        std::sort(row.begin(), row.end());
-        row.erase(std::unique(row.begin(), row.end()), row.end());
-        for (Item item : row) {
-            ++frequencies[item];
-        }
-    }
-
-    for (auto const& [item, support] : frequencies) {
-        if (support >= min_support_) {
+void GCGrowth::BuildTree() {
+    for (std::size_t index = 0; index < relation_.GetNumItems(); ++index) {
+        Item item = static_cast<Item>(index + 1);
+        if (relation_.Frequency(item) >= min_support_) {
             items_.push_back(item);
         }
     }
-    std::sort(items_.begin(), items_.end());
     for (std::size_t index = 0; index < items_.size(); ++index) {
         item_to_index_.emplace(items_[index], index);
     }
 
     root_ = std::make_unique<Node>(0, nullptr);
-    for (auto row : transactions) {
+    for (auto row : relation_.GetDataRows()) {
         std::sort(row.begin(), row.end());
         row.erase(std::unique(row.begin(), row.end()), row.end());
         Node* current = root_.get();
         ++current->support;
         for (Item item : row) {
-            if (frequencies.at(item) < min_support_) {
+            if (relation_.Frequency(item) < min_support_) {
                 continue;
             }
 
