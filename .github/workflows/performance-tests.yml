@@ -29,12 +29,9 @@ jobs:
       - name: Install dependencies
         uses: ./.github/composite-actions/install-dependencies
         with:
-          os: ubuntu-latest
           toolset: gcc
-          boost-libraries: 'container,thread,graph,program_options'
       - name: Build
         run: |
-          export CXX=g++-14
           cmake --preset benchmark
           cmake --build --preset benchmark
 

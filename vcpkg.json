@@ -1,0 +1,53 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "desbordante",
+  "version": "2.5.0",
+  "builtin-baseline": "ec48c11eae9448c8c6e7739d93e06fa2433aa95f",
+  "dependencies": [
+    "boost-algorithm",
+    "boost-align",
+    "boost-any",
+    "boost-asio",
+    "boost-bind",
+    "boost-container",
+    "boost-container-hash",
+    "boost-core",
+    "boost-date-time",
+    "boost-dynamic-bitset",
+    "boost-format",
+    "boost-functional",
+    "boost-graph",
+    "boost-hof",
+    "boost-lexical-cast",
+    "boost-lockfree",
+    "boost-math",
+    "boost-move",
+    "boost-optional",
+    "boost-property-map",
+    "boost-range",
+    "boost-regex",
+    "boost-serialization",
+    "boost-smart-ptr",
+    "boost-test",
+    "boost-thread",
+    "boost-tokenizer",
+    "boost-unordered",
+    "emhash",
+    "magic-enum",
+    "spdlog"
+  ],
+  "features": {
+    "tests": {
+      "description": "Build unit tests",
+      "dependencies": ["gtest"]
+    },
+    "benchmarks": {
+      "description": "Build benchmarks",
+      "dependencies": ["boost-json", "boost-program-options"]
+    },
+    "python": {
+      "description": "Build bindings for the active Python interpreter",
+      "dependencies": ["pybind11"]
+    }
+  }
+}

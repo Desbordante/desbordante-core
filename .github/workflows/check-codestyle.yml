@@ -62,17 +62,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - uses: ./.github/composite-actions/cache-vcpkg
+        with:
+          profile: clang-21-tidy-container
+          # Docker actions mount the workspace, but not the runner's temp directory.
+          directory: ${{ github.workspace }}/build/vcpkg-binary-cache
+          config-file: .github/workflows/check-codestyle.yml
       - uses: ZedThree/clang-tidy-review@v0.23.1
         id: review
         with:
           # Using Clang for compile commands generation to avoid parsing issues
           # https://clangd.llvm.org/design/compile-commands#subtle-parsing-problems
-          apt_packages: python3-dev,libboost1.88-all-dev,clang
-          cmake_command: cmake . -B build -DCMAKE_BUILD_TYPE=Debug -Dgtest_disable_pthreads=OFF -DDESBORDANTE_BINDINGS=BUILD -DDESBORDANTE_BUILD_BENCHMARKS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCPM_SOURCE_CACHE=cmake/cpm-cache -DCMAKE_CXX_COMPILER=clang++
+          apt_packages: python3-dev,clang-21,ninja-build,pkg-config,curl,zip,unzip,ca-certificates
+          cmake_command: >-
+            export VCPKG_ROOT=/tmp/desbordante-vcpkg CC=clang-21 CXX=clang++-21 &&
+            export VCPKG_BINARY_SOURCES="clear;files,$PWD/build/vcpkg-binary-cache,readwrite" &&
+            bash .github/scripts/bootstrap-vcpkg.sh &&
+            cmake --preset debug -B build
+            -DDESBORDANTE_BINDINGS=BUILD -DDESBORDANTE_BUILD_BENCHMARKS=ON
           build_dir: build
           config_file: '.clang-tidy'
           include: "*.c,*.cc,*.cpp,*.cxx"
           split_workflow: true
+
+      - name: Restore vcpkg cache ownership
+        if: ${{ !cancelled() && env.VCPKG_BINARY_CACHE != '' }}
+        run: sudo chown -R "$(id -u):$(id -g)" "$VCPKG_BINARY_CACHE"
 
       - uses: ZedThree/clang-tidy-review/upload@v0.23.1
 

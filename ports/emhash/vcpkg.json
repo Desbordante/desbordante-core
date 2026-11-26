@@ -1,0 +1,17 @@
+{
+  "name": "emhash",
+  "version-string": "5f327039a2776f38910e600889acf924a2d99ea3",
+  "description": "Fast and memory-efficient open-addressing C++ hash tables",
+  "homepage": "https://github.com/ktprime/emhash",
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}

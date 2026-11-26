@@ -1,0 +1,40 @@
+name: Cache vcpkg packages
+description: Persist vcpkg ABI-keyed binary packages between CI runs
+inputs:
+  profile:
+    description: Cache scope for the compiler and build environment
+    required: true
+  directory:
+    description: Cache directory (defaults to a directory under runner.temp)
+    default: ''
+  config-file:
+    description: CI configuration file that can change the dependency build
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Configure vcpkg binary sources
+      shell: bash
+      env:
+        CACHE_DIR: ${{ inputs.directory }}
+        CACHE_PROFILE: ${{ inputs.profile }}
+      run: |
+        cache_dir="${CACHE_DIR:-$RUNNER_TEMP/vcpkg-binary-cache}"
+        mkdir -p "$cache_dir"
+        {
+          echo "VCPKG_BINARY_CACHE=$cache_dir"
+          echo "VCPKG_BINARY_SOURCES=clear;files,$cache_dir,readwrite"
+          echo "VCPKG_CACHE_PREFIX=vcpkg-$RUNNER_OS-$RUNNER_ARCH-$CACHE_PROFILE-"
+          echo "VCPKG_CACHE_IMAGE=${ImageOS:-$RUNNER_OS}-${ImageVersion:-unknown}"
+        } >> "$GITHUB_ENV"
+
+    # These keys select a snapshot of archives. vcpkg checks the package ABI
+    # independently, so a fallback snapshot can only supply matching binaries.
+    - name: Restore and save vcpkg binary packages
+      uses: actions/cache@v5
+      with:
+        path: ${{ env.VCPKG_BINARY_CACHE }}
+        key: ${{ env.VCPKG_CACHE_PREFIX }}${{ github.job }}-${{ env.VCPKG_CACHE_IMAGE }}-${{ hashFiles('vcpkg*.json', 'ports/**', 'triplets/**', 'cmake/desbordante_vcpkg*.cmake', 'CMakeLists.txt', 'CMakePresets.json', 'pyproject.toml', '.github/composite-actions/cache-vcpkg/action.yml', '.github/composite-actions/install-dependencies/action.yml', inputs.config-file) }}
+        restore-keys: |
+          ${{ env.VCPKG_CACHE_PREFIX }}${{ github.job }}-
+          ${{ env.VCPKG_CACHE_PREFIX }}
