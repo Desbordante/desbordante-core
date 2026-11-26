@@ -234,14 +234,14 @@ $ pip install desbordante
 
 ## Installation from sources
 
-Install all dependencies listed in [README.md](https://github.com/Desbordante/desbordante-core/blob/main/README.md).
+Follow the [build instructions](https://github.com/Desbordante/desbordante-core/blob/main/README.md#build-instructions) to install the build tools, bootstrap vcpkg, and export `VCPKG_ROOT`. vcpkg installs the C++ dependencies, including Boost.
 
-Then, in the Desbordante directory (the same one that contains this file), execute:
+Use a fresh build directory if you built with the previous dependency setup. From the Desbordante checkout, run:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install .
+CMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" python3 -m pip install .
 ```
 
 ## Troubleshooting
