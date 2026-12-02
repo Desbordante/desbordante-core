@@ -8,7 +8,7 @@ CYAN = "\033[1;36m"
 YELLOW = "\033[1;33m"
 RESET = "\033[0m"
 
-verifier_CFD = desbordante.cfd.algorithms.CFD
+verifier_CFD = desbordante.cfd.CFD
 
 TABLE_PATH = "examples/datasets/ticket_routing.csv"
 PREFERRED_RULES = [
@@ -55,6 +55,9 @@ def average_support_per_cfd(cfds):
     return sum(cfd.support for cfd in cfds) / len(cfds)
 
 
+# TODO: Desbordante has no verifier that accepts a whole CCFD
+# (embedded FD + tableau). The helpers below validate one pattern at a time
+# through the existing FD-First CFDVerifier.
 def verify_cfd_rule(df, cfd, min_conf=1.0):
     verifier = desbordante.cfd_verification.algorithms.Default()
     verifier.load_data(table=df)

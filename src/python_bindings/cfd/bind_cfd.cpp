@@ -67,10 +67,7 @@ py::tuple MakeCfdTuple(algos::cfd::cfun::CCFD const& cfd) {
 void BindFdFirst(py::module_& cfd_module) {
     using namespace algos::cfd;
 
-    auto fd_first_module = python_bindings::BindPrimitive<FDFirstAlgorithm>(
-            cfd_module, &CFDDiscovery::GetCfds, "CfdAlgorithm", "get_cfds", {"FDFirst"});
-
-    py::class_<RawCFD::RawItem>(fd_first_module, "Item")
+    py::class_<RawCFD::RawItem>(cfd_module, "Item")
             .def(py::init<int, std::optional<std::string>>(), py::arg("attribute"),
                  py::arg("value").none(true))
             .def_property_readonly("attribute", &RawCFD::RawItem::GetAttribute)
@@ -98,7 +95,7 @@ void BindFdFirst(py::module_& cfd_module) {
                         return item;
                     }));
 
-    py::class_<RawCFD>(fd_first_module, "CFD")
+    py::class_<RawCFD>(cfd_module, "CFD")
             .def(py::init<>())
             .def(py::init<RawCFD::RawItems, RawCFD::RawItem>(), py::arg("lhs"), py::arg("rhs"))
             .def(py::init(&CreateRawCFDFromTuples), py::arg("lhs"), py::arg("rhs"))
@@ -126,6 +123,9 @@ void BindFdFirst(py::module_& cfd_module) {
                         auto confidence = t[3].cast<double>();
                         return RawCFD(std::move(lhs), std::move(rhs), support, confidence);
                     }));
+
+    python_bindings::BindPrimitive<FDFirstAlgorithm>(
+            cfd_module, &CFDDiscovery::GetCfds, "CfdAlgorithm", "get_cfds", {"FDFirst"});
 }
 
 void BindCfun(pybind11::module_& cfd_module) {
