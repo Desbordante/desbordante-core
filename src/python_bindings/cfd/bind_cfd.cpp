@@ -124,8 +124,8 @@ void BindFdFirst(py::module_& cfd_module) {
                         return RawCFD(std::move(lhs), std::move(rhs), support, confidence);
                     }));
 
-    python_bindings::BindPrimitive<FDFirstAlgorithm>(
-            cfd_module, &CFDDiscovery::GetCfds, "CfdAlgorithm", "get_cfds", {"FDFirst"});
+    python_bindings::BindPrimitive<FDFirstAlgorithm>(cfd_module, &CFDDiscovery::GetCfds,
+                                                     "CfdAlgorithm", "get_cfds", {"FDFirst"});
 }
 
 void BindCfun(pybind11::module_& cfd_module) {
