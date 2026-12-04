@@ -36,24 +36,22 @@ private:
 
     using GeneratorToSupport = std::unordered_map<Itemset, std::size_t, boost::hash<Itemset>>;
     using MatchingNodes = std::vector<Node const*>;
-    using Extensions = std::map<std::size_t, MatchingNodes>;
+    using Extensions = std::map<Item, MatchingNodes>;
 
     CFDRelationData const& relation_;
     std::unique_ptr<Node> root_;
     std::unordered_map<Item, std::vector<Node const*>> headers_;
-    std::unordered_map<Item, std::size_t> item_to_index_;
     GeneratorToSupport gen_to_supp_;
-    ClosedToFree closed_to_free_;
     std::vector<Item> items_;
     std::size_t min_support_;
     std::size_t max_lhs_;
 
     void BuildTree();
     Itemset GetPath(Node const* node) const;
-    Extensions FindExtensions(MatchingNodes const& matching_nodes, std::size_t extension_end) const;
+    Extensions FindExtensions(MatchingNodes const& matching_nodes, Item extension_item) const;
     Itemset ComputeClosure(MatchingNodes const& prefixes) const;
     bool IsGenerator(Itemset const& candidate, std::size_t support) const;
-    void MineGenerators();
+    ClosedToFree MineGenerators();
 
 public:
     GCGrowth(CFDRelationData const& relation, std::size_t min_support, std::size_t max_lhs);

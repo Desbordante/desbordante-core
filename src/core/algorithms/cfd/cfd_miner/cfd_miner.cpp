@@ -54,22 +54,33 @@ void CFDMiner::ExecuteInternal() {
 
     GCGrowth miner(*relation_, min_support_, max_lhs_);
     auto closed_to_free = miner.Mine();
-    std::map<Itemset, Itemset const*> generator_to_closure;
-    for (auto const& [closure, generators] : closed_to_free) {
-        for (auto const& generator : generators) {
-            generator_to_closure.emplace(generator.items, &closure);
+
+    struct GeneratorInfo {
+        Itemset const* closure;
+        std::size_t support;
+    };
+
+    std::map<Itemset, GeneratorInfo> generator_to_info;
+    for (auto& [closure, generators] : closed_to_free) {
+        for (auto& generator : generators) {
+            generator_to_info.emplace(std::move(generator.items),
+                                      GeneratorInfo{&closure, generator.support});
         }
     }
 
-    for (auto const& [lhs, closure] : generator_to_closure) {
+    for (auto const& [lhs, info] : generator_to_info) {
         Itemset rhs;
-        std::set_difference(closure->begin(), closure->end(), lhs.begin(), lhs.end(),
+        std::set_difference(info.closure->begin(), info.closure->end(), lhs.begin(), lhs.end(),
                             std::back_inserter(rhs));
 
+        Itemset subset;
         for (std::size_t index = 0; index < lhs.size() && !rhs.empty(); ++index) {
-            auto subset = lhs;
-            subset.erase(subset.begin() + index);
-            auto const& subset_closure = *generator_to_closure.at(subset);
+            if (index == 0) {
+                subset.assign(lhs.begin() + 1, lhs.end());
+            } else {
+                subset[index - 1] = lhs[index - 1];
+            }
+            auto const& subset_closure = *generator_to_info.at(subset).closure;
             Itemset minimal_rhs;
             std::set_difference(rhs.begin(), rhs.end(), subset_closure.begin(),
                                 subset_closure.end(), std::back_inserter(minimal_rhs));
@@ -77,12 +88,12 @@ void CFDMiner::ExecuteInternal() {
         }
 
         for (Item item : rhs) {
-            RegisterCfd(lhs, item);
+            RegisterCfd(lhs, item, static_cast<unsigned>(info.support));
         }
     }
 }
 
-void CFDMiner::RegisterCfd(Itemset const& lhs, Item rhs) {
+void CFDMiner::RegisterCfd(Itemset const& lhs, Item rhs, unsigned support) {
     auto make_raw_item = [this](Item item) {
         return RawCFD::RawItem{.attribute = relation_->GetAttrIndex(item),
                                .value = std::optional<std::string>{relation_->GetValue(item)}};
@@ -93,7 +104,7 @@ void CFDMiner::RegisterCfd(Itemset const& lhs, Item rhs) {
     std::sort(raw_lhs.begin(), raw_lhs.end(),
               [](auto const& left, auto const& right) { return left.attribute < right.attribute; });
 
-    cfd_list_.emplace_back(std::move(raw_lhs), make_raw_item(rhs));
+    cfd_list_.emplace_back(std::move(raw_lhs), make_raw_item(rhs), support, 1.0);
 }
 
 }  // namespace algos::cfd
