@@ -13,11 +13,7 @@ GCGrowth::GCGrowth(CFDRelationData const& relation, std::size_t min_support, std
 
 GCGrowth::ClosedToFree GCGrowth::Mine() {
     BuildTree();
-    gen_to_supp_.emplace(Itemset{}, relation_.GetNumRows());
-    closed_to_free_[ComputeClosure({root_.get()})].push_back({{}, relation_.GetNumRows()});
-    MineGenerators();
-
-    return std::move(closed_to_free_);
+    return MineGenerators();
 }
 
 void GCGrowth::BuildTree() {
@@ -27,10 +23,6 @@ void GCGrowth::BuildTree() {
             items_.push_back(item);
         }
     }
-    for (std::size_t index = 0; index < items_.size(); ++index) {
-        item_to_index_.emplace(items_[index], index);
-    }
-
     root_ = std::make_unique<Node>(0, nullptr);
     for (auto row : relation_.GetDataRows()) {
         std::sort(row.begin(), row.end());
@@ -42,16 +34,12 @@ void GCGrowth::BuildTree() {
                 continue;
             }
 
-            auto child = current->children.find(item);
-            if (child == current->children.end()) {
-                auto new_child = std::make_unique<Node>(item, current);
-                Node* next = new_child.get();
-                current->children.emplace(item, std::move(new_child));
-                headers_[item].push_back(next);
-                current = next;
-            } else {
-                current = child->second.get();
+            auto [child, inserted] = current->children.try_emplace(item);
+            if (inserted) {
+                child->second = std::make_unique<Node>(item, current);
+                headers_[item].push_back(child->second.get());
             }
+            current = child->second.get();
             ++current->support;
         }
         ++current->terminal_count;
@@ -70,14 +58,13 @@ Itemset GCGrowth::GetPath(Node const* node) const {
 }
 
 GCGrowth::Extensions GCGrowth::FindExtensions(MatchingNodes const& matching_nodes,
-                                              std::size_t extension_end) const {
+                                              Item extension_item) const {
     Extensions extensions;
     for (Node const* matching_node : matching_nodes) {
         for (Node const* ancestor = matching_node->parent; ancestor != root_.get();
              ancestor = ancestor->parent) {
-            std::size_t const index = item_to_index_.at(ancestor->item);
-            if (index < extension_end) {
-                extensions[index].push_back(matching_node);
+            if (ancestor->item < extension_item) {
+                extensions[ancestor->item].push_back(matching_node);
             }
         }
     }
@@ -85,7 +72,7 @@ GCGrowth::Extensions GCGrowth::FindExtensions(MatchingNodes const& matching_node
     return extensions;
 }
 
-Itemset GCGrowth::ComputeClosure(std::vector<Node const*> const& tree_nodes) const {
+Itemset GCGrowth::ComputeClosure(MatchingNodes const& tree_nodes) const {
     Itemset closure;
     bool initialized = false;
     auto nodes = tree_nodes;
@@ -121,9 +108,11 @@ bool GCGrowth::IsGenerator(Itemset const& candidate, std::size_t support) const 
         return false;
     }
 
+    Itemset subset(candidate.begin() + 1, candidate.end());
     for (std::size_t index = 0; index < candidate.size(); ++index) {
-        auto subset = candidate;
-        subset.erase(subset.begin() + index);
+        if (index != 0) {
+            subset[index - 1] = candidate[index - 1];
+        }
         auto parent = gen_to_supp_.find(subset);
         if (parent == gen_to_supp_.end() || parent->second <= support) {
             return false;
@@ -133,17 +122,21 @@ bool GCGrowth::IsGenerator(Itemset const& candidate, std::size_t support) const 
     return true;
 }
 
-void GCGrowth::MineGenerators() {
+GCGrowth::ClosedToFree GCGrowth::MineGenerators() {
     struct GrowthTask {
         Itemset prefix;
-        std::size_t extension_index;
+        Item extension_item;
         MatchingNodes matching_nodes;
     };
 
+    gen_to_supp_.emplace(Itemset{}, relation_.GetNumRows());
+    ClosedToFree closed_to_free;
+    closed_to_free[ComputeClosure({root_.get()})].push_back({{}, relation_.GetNumRows()});
+
     std::vector<GrowthTask> tasks;
     tasks.reserve(items_.size());
-    for (std::size_t index = items_.size(); index-- != 0;) {
-        tasks.push_back({{}, index, std::move(headers_.at(items_[index]))});
+    for (auto item = items_.rbegin(); item != items_.rend(); ++item) {
+        tasks.push_back({{}, *item, std::move(headers_.at(*item))});
     }
 
     while (!tasks.empty()) {
@@ -151,7 +144,7 @@ void GCGrowth::MineGenerators() {
         tasks.pop_back();
 
         Itemset candidate = std::move(task.prefix);
-        candidate.insert(candidate.begin(), items_[task.extension_index]);
+        candidate.insert(candidate.begin(), task.extension_item);
 
         std::size_t support = 0;
         for (Node const* node : task.matching_nodes) {
@@ -162,17 +155,19 @@ void GCGrowth::MineGenerators() {
         }
 
         gen_to_supp_.emplace(candidate, support);
-        closed_to_free_[ComputeClosure(task.matching_nodes)].push_back({candidate, support});
+        closed_to_free[ComputeClosure(task.matching_nodes)].push_back({candidate, support});
 
         if (candidate.size() >= max_lhs_) {
             continue;
         }
 
-        auto extensions = FindExtensions(task.matching_nodes, task.extension_index);
+        auto extensions = FindExtensions(task.matching_nodes, task.extension_item);
         for (auto extension = extensions.rbegin(); extension != extensions.rend(); ++extension) {
             tasks.push_back({candidate, extension->first, std::move(extension->second)});
         }
     }
+
+    return closed_to_free;
 }
 
 }  // namespace algos::cfd
