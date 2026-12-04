@@ -13,7 +13,7 @@ private:
     void MakeExecuteOptsAvailable() final;
     void ExecuteInternal() final;
     void ResetStateCFD() final;
-    void RegisterCfd(Itemset const& lhs, Item rhs);
+    void RegisterCfd(Itemset const& lhs, Item rhs, unsigned support);
 
 public:
     CFDMiner();
