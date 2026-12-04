@@ -11,6 +11,10 @@ set(DESBORDANTE_BINDINGS
     CACHE STRING "Build Python bindings"
 )
 set_property(CACHE DESBORDANTE_BINDINGS PROPERTY STRINGS OFF BUILD INSTALL)
+set(DESBORDANTE_SANITIZER
+    ""
+    CACHE STRING "Build with sanitizer, possible values: ADDRESS, UB"
+)
 include(desbordante_vcpkg)
 include(desbordante_helpers)
 
@@ -71,10 +75,6 @@ option(DESBORDANTE_CI_REDUCED_DEBUG_INFO "Use reduced debug info intended for CI
 option(DESBORDANTE_UNPACK_DATASETS "Unpack datasets" ON)
 option(DESBORDANTE_USE_LTO "Build using interprocedural optimization" OFF)
 
-set(DESBORDANTE_SANITIZER
-    ""
-    CACHE STRING "Build with sanitizer, possible values: ADDRESS, UB"
-)
 set(DESBORDANTE_LOG_LEVEL
     ""
     CACHE STRING "Set log level, possible values: TRACE, DEBUG, INFO, WARN, ERROR, CRITICAL"
