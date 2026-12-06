@@ -9,3 +9,4 @@ target_sources(
             projectincludepath.cpp
             loggingformat.cpp
 )
+add_subdirectory(pybind)

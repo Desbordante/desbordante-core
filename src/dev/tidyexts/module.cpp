@@ -12,6 +12,7 @@
 #include "dev/tidyexts/checks/noheadernamespaceimports.h"
 #include "dev/tidyexts/checks/prohibitat.h"
 #include "dev/tidyexts/checks/projectincludepath.h"
+#include "dev/tidyexts/checks/pybind/bindcase.h"
 #include "dev/tidyexts/checks/whilenotfor.h"
 
 namespace clang::tidy::misc {
@@ -22,6 +23,7 @@ public:
         factories.registerCheck<WhileNotForCheck>("desbordante.WhileNotFor");
         factories.registerCheck<ExplicitLambdaCapturesCheck>("desbordante.ExplicitLambdaCaptures");
         factories.registerCheck<ProhibitAtCheck>("desbordante.ProhibitAt");
+        factories.registerCheck<BindCaseCheck>("desbordante.pybind.BindCase");
         factories.registerCheck<BitsetCheck>("desbordante.Bitset");
         factories.registerCheck<NoHeaderNamespaceImportsCheck>(
                 "desbordante.NoHeaderNamespaceImports");
