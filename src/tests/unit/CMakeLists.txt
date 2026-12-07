@@ -465,6 +465,8 @@ desbordante_add_test(
     LIBS
     ${DESBORDANTE_PREFIX}::hue::huespan
     ${DESBORDANTE_PREFIX}::algos
+    ${DESBORDANTE_PREFIX}::model::sequence
+    ${DESBORDANTE_PREFIX}::parser::utilitysequence
     ${DESBORDANTE_PREFIX}::testlib::common
     spdlog::spdlog_header_only
     gmock

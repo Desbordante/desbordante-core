@@ -1,15 +1,10 @@
 #include "huespan.h"
 
-#include <fstream>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <unordered_set>
 #include <vector>
-
-#include <boost/algorithm/string.hpp>
-#include <boost/algorithm/string/classification.hpp>
-#include <boost/algorithm/string/constants.hpp>
-#include <boost/algorithm/string/split.hpp>
 
 #include "core/algorithms/algorithm.h"
 #include "core/config/exceptions.h"
@@ -42,8 +37,8 @@ void Huespan::RegisterOptions() {
         }
     };
 
-    RegisterOption(
-            config::Option{&sequence_path_, config::names::kUtilitySequence, "Utility sequence"});
+    RegisterOption(config::Option<std::shared_ptr<model::IUtilitySequenceStream>>{
+            &sequence_stream_, config::names::kUtilitySequence, "Utility sequence"});
     RegisterOption(config::Option{&min_utility_ratio_, config::names::kMinUtilityRatio,
                                   "Minimum utility", 1.0}
                            .SetValueCheck(check_minutility_ratio));
@@ -308,41 +303,22 @@ void Huespan::ExecuteInternal() {
 }
 
 void Huespan::LoadDataInternal() {
-    std::ifstream file(sequence_path_);
-    if (!file) {
-        throw std::runtime_error("Failed to open file:" + sequence_path_.string());
+    if (!sequence_stream_) {
+        throw std::runtime_error("Utility sequence data stream is null.");
     }
-    std::string single_episode;
-    int current_timepoint = 1;
 
-    while (getline(file, single_episode)) {
-        std::vector<std::string> single_episode_split;
-        boost::split(single_episode_split, single_episode, boost::is_any_of(":"));
-        if (single_episode_split.size() != 3) {
-            throw std::runtime_error("Line " + std::to_string(current_timepoint) +
-                                     ": expected 3 ':'-separated fields, got " +
-                                     std::to_string(single_episode_split.size()));
-        }
-        std::vector<std::string> events;
-        std::vector<std::string> utilities;
-        boost::split(events, single_episode_split[0], boost::is_any_of(" "));
-        boost::split(utilities, single_episode_split[2], boost::is_any_of(" "));
-        int total_utility = std::stoi(single_episode_split[1]);
-        if (events.size() != utilities.size()) {
-            throw std::runtime_error("Line " + std::to_string(current_timepoint) + ": " +
-                                     std::to_string(events.size()) + " events but " +
-                                     std::to_string(utilities.size()) + " utilities");
+    while (sequence_stream_->HasNext()) {
+        model::TimedUtilityEventSet record = sequence_stream_->GetNext();
+        int const timepoint = static_cast<int>(record.GetTimestamp());
+
+        for (auto const& [event, utility] : record.GetUtilityEvents()) {
+            int const event_id = static_cast<int>(event);
+            int const event_utility = static_cast<int>(utility);
+            sequence_.AddEvent(timepoint, event_id, event_utility);
+            single_candidates_mos_[event_id].Add(timepoint, event_utility);
         }
 
-        for (size_t i = 0; i < events.size(); ++i) {
-            int event = std::stoi(events[i]);
-            int event_utility = std::stoi(utilities[i]);
-            sequence_.AddEvent(current_timepoint, event, event_utility);
-
-            single_candidates_mos_[event].Add(current_timepoint, event_utility);
-        }
-        ++current_timepoint;
-        sequence_initial_utility_ += static_cast<size_t>(total_utility);
+        sequence_initial_utility_ += static_cast<size_t>(record.GetTotalUtility());
     }
 }
 

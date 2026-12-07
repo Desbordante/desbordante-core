@@ -1,11 +1,12 @@
 #pragma once
 
-#include <filesystem>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
 #include "complex_utility_sequence.h"
 #include "core/algorithms/algorithm.h"
+#include "core/model/utility_sequence/iutilitysequence_stream.h"
 #include "high_utility_episode.h"
 #include "minimal_occurrences.h"
 
@@ -18,7 +19,7 @@ private:
 
     size_t max_duration_;
 
-    std::filesystem::path sequence_path_;
+    std::shared_ptr<model::IUtilitySequenceStream> sequence_stream_;
 
     ComplexSequence sequence_;
     ComplexSequence pruned_sequence_;

@@ -7,6 +7,8 @@ target_sources(
 )
 target_link_libraries(
     ${NAME} PRIVATE ${DESBORDANTE_PREFIX}::algos ${DESBORDANTE_PREFIX}::config
+                    ${DESBORDANTE_PREFIX}::model::sequence
+                    ${DESBORDANTE_PREFIX}::parser::utilitysequence
                     ${DESBORDANTE_PREFIX}::util spdlog::spdlog_header_only Boost::headers
 )
 target_include_directories(${NAME} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

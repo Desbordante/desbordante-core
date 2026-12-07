@@ -38,8 +38,10 @@
 #include "core/config/tabular_data/input_tables_type.h"
 #include "core/model/index.h"
 #include "core/model/transaction/input_format_type.h"
+#include "core/model/utility_sequence/iutilitysequence_stream.h"
 #include "core/parser/csv_parser/csv_parser.h"
 #include "core/parser/sequence_parser/file_sequence_parser.h"
+#include "core/parser/utilitysequence_parser/file_utility_sequence_parser.h"
 #include "core/util/enum_to_str.h"
 #include "python_bindings/py_util/create_dataframe_reader.h"
 #include "python_bindings/py_util/iterable_sequence_stream.h"
@@ -170,6 +172,30 @@ boost::any SequenceStreamToAny(std::string_view option_name, py::handle obj) {
     return stream;
 }
 
+boost::any UtilitySequenceStreamToAny(std::string_view option_name, py::handle obj) {
+    bool is_path = false;
+    if (py::isinstance<py::str>(obj)) {
+        is_path = true;
+    } else {
+        py::module_ pathlib = py::module_::import("pathlib");
+        if (py::isinstance(obj, pathlib.attr("Path"))) {
+            is_path = true;
+        }
+    }
+
+    if (!is_path) {
+        throw config::ConfigurationError(
+                "Option \"" + std::string(option_name) +
+                "\": Utility sequence data must be a file path. Passing an in-memory iterable is "
+                "not supported yet.");
+    }
+
+    auto path = py::cast<std::filesystem::path>(obj);
+    std::shared_ptr<model::IUtilitySequenceStream> stream =
+            std::make_shared<parser::FileUtilitySequenceParser>(path);
+    return stream;
+}
+
 boost::any InputTablesToAny(std::string_view option_name, py::handle obj) {
     auto tables = CastAndReplaceCastError<std::vector<py::handle>>(option_name, obj);
     std::vector<config::InputTable> parsers;
@@ -253,6 +279,7 @@ std::unordered_map<std::type_index, ConvFunc> const kConverters{
         kCharEnumConvPair<algos::Binop>,
         {typeid(config::InputTable), InputTableToAny},
         {typeid(std::shared_ptr<model::ISequenceStream>), SequenceStreamToAny},
+        {typeid(std::shared_ptr<model::IUtilitySequenceStream>), UtilitySequenceStreamToAny},
         {typeid(config::InputTables), InputTablesToAny},
         {typeid(std::vector<std::string>), StringVectorToAny},
         kNormalConvPair<std::filesystem::path>,

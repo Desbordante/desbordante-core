@@ -1,3 +1,4 @@
+#include <memory>
 #include <stdexcept>
 
 #include <gmock/gmock.h>
@@ -8,6 +9,7 @@
 #include "core/algorithms/hue/huespan/huespan.h"
 #include "core/config/exceptions.h"
 #include "core/config/names.h"
+#include "core/parser/utilitysequence_parser/file_utility_sequence_parser.h"
 #include "gmock/gmock.h"
 #include "tests/common/all_sequence_paths.h"
 
@@ -18,7 +20,9 @@ class HuespanAlgorithm : public ::testing::Test {
 protected:
     std::vector<algos::huespan::HighUtilityEpisode> ExecuteHuespan(
             std::filesystem::path const& path, double min_utility_ratio_, size_t max_dur) {
-        algos::StdParamsMap param_map = {{config::names::kUtilitySequence, path}};
+        std::shared_ptr<model::IUtilitySequenceStream> sequence =
+                std::make_shared<parser::FileUtilitySequenceParser>(path);
+        algos::StdParamsMap param_map = {{config::names::kUtilitySequence, sequence}};
         auto algo = algos::CreateAndLoadAlgorithm<algos::huespan::Huespan>(param_map);
         algo->SetOption(config::names::kMinUtilityRatio, min_utility_ratio_);
         algo->SetOption(config::names::kMaxDuration, max_dur);
@@ -81,7 +85,9 @@ TEST_F(HuespanAlgorithm, MultipleExecutions) {
     auto ep3 = algos::huespan::HighUtilityEpisode({{4, 2}, {2, 3}, {1, 3}}, 17);
     auto ep4 = algos::huespan::HighUtilityEpisode({{4}, {2, 3}, {1, 3}}, 15);
 
-    algos::StdParamsMap param_map = {{config::names::kUtilitySequence, kHuespanBaselinePath}};
+    std::shared_ptr<model::IUtilitySequenceStream> sequence =
+            std::make_shared<parser::FileUtilitySequenceParser>(kHuespanBaselinePath);
+    algos::StdParamsMap param_map = {{config::names::kUtilitySequence, sequence}};
     auto algo = algos::CreateAndLoadAlgorithm<algos::huespan::Huespan>(param_map);
     algo->SetOption(config::names::kMinUtilityRatio, 0.4);
     algo->SetOption(config::names::kMaxDuration, size_t(5));
