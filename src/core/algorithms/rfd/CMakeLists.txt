@@ -1,4 +1,5 @@
 add_subdirectory(ga_rfd)
+add_subdirectory(rfd_verifier)
 
 set(NAME rfd)
 desbordante_add_lib(NAME)

@@ -304,8 +304,10 @@ desbordante_add_bind(
     rfd
     SRCS
     rfd/bind_ga_rfd.cpp
+    rfd/bind_rfd_verification.cpp
     LIBS
     ${DESBORDANTE_PREFIX}::rfd::ga_rfd
+    ${DESBORDANTE_PREFIX}::rfd::verifier
     ${DESBORDANTE_PREFIX}::rfd
     Boost::headers
 )

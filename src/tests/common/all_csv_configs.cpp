@@ -1,6 +1,7 @@
 #include "tests/common/all_csv_configs.h"
 
 #include <string_view>
+#include <vector>
 
 #include "tests/common/csv_config_util.h"
 
@@ -93,6 +94,9 @@ CSVConfig const kRulesKaggleRows =
         CreateCsvConfig("transactional_data/rules-kaggle-rows.csv", ',', true);
 CSVConfig const kRulesPresentation =
         CreateCsvConfig("transactional_data/rules-presentation.csv", ',', false);
+CSVConfig const kRfdVerifierBasic = CreateCsvConfig("rfd/rfd_verifier_basic.csv", ',', true);
+CSVConfig const kRfdVerifierZeroConfidence =
+        CreateCsvConfig("rfd/rfd_verifier_zero_confidence.csv", ',', true);
 CSVConfig const kRulesPresentationExtended =
         CreateCsvConfig("transactional_data/rules-presentation-extended.csv", ',', false);
 CSVConfig const kRulesSynthetic2 =

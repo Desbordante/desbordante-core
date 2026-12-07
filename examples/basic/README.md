@@ -43,6 +43,7 @@ These scenarios showcase a single pattern by discussing its definition and provi
 + [verifying_mfd.py](https://github.com/Desbordante/desbordante-core/tree/main/examples/basic/verifying_mfd.py) — a scenario showing how to verify metric functional dependencies.
 + [verifying_pac](https://github.com/Desbordante/desbordante-core/tree/main/examples/basic/verifying_pac) — scenarios showing how to verify different kinds of probabilistic approximate constraints.
 + [verifying_pfd.py](https://github.com/Desbordante/desbordante-core/tree/main/examples/basic/verifying_pfd.py) — a scenario showing how to verify probabilistic functional dependency.
++ [verifying_rfd.py](https://github.com/Desbordante/desbordante-core/tree/main/examples/basic/verifying_rfd.py) — a scenario showing how to verify a relaxed functional dependency.
 + [verifying_ucc.py](https://github.com/Desbordante/desbordante-core/tree/main/examples/basic/verifying_ucc.py) — a scenario showing how to verify a unique column combination.
 
 ## Dynamic verification

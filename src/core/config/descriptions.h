@@ -138,6 +138,7 @@ constexpr auto kDRfdMaxGenerations = "maximum number of genetic algorithm genera
 constexpr auto kDRfdIncludeKeyRfds =
         "report vacuously true RFDs with a minimal key in the LHS (support 0, confidence 1)";
 constexpr auto kDCacheMaxSize = "maximum size of the support cache";
+constexpr auto kDRfd = "RFD dependency to verify";
 // GFD
 constexpr auto kDGfdData = "Path to file with GFD";
 constexpr auto kDGraphData = "Path to dot-file with graph";

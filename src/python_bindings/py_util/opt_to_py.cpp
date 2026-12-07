@@ -18,6 +18,7 @@
 #include "core/algorithms/nar/des/enums.h"
 #include "core/algorithms/od/fastod/od_ordering.h"
 #include "core/algorithms/pac/model/idomain.h"
+#include "core/algorithms/rfd/rfd.h"
 #include "core/config/custom_metric/custom_metric/type.h"
 #include "core/config/custom_metric/custom_metrics/type.h"
 #include "core/config/custom_metric/custom_vector_metric/type.h"
@@ -61,6 +62,7 @@ std::unordered_map<std::type_index, ConvFunction> const kConverters{
         kNormalConvPair<model::DDString>,
         kNormalConvPair<model::Gdd>,
         kNormalConvPair<algos::cfd::RawCFD>,
+        kNormalConvPair<algos::rfd::RFD>,
         kNormalConvPair<std::shared_ptr<pac::model::IDomain>>,
         kNormalConvPair<config::CustomMetricOptionType>,
         kNormalConvPair<config::CustomMetricsOptionType>,

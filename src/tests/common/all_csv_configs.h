@@ -79,6 +79,8 @@ extern CSVConfig const kRfdSingleRow;
 extern CSVConfig const kRfdTwoRows;
 extern CSVConfig const kRfdUniqueKey;
 extern CSVConfig const kRulesBook;
+extern CSVConfig const kRfdVerifierBasic;
+extern CSVConfig const kRfdVerifierZeroConfidence;
 extern CSVConfig const kRulesBookRows;
 extern CSVConfig const kRulesKaggleRows;
 extern CSVConfig const kRulesPresentation;

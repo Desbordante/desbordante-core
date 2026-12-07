@@ -161,7 +161,7 @@ METRIC_VERIFIER_FAILURE_CASES = [
             "rhs_indices": [1, 2],
         }
     ),
-    
+
     FailureCaseContainer(
         "TestLong.csv",
         {
@@ -232,7 +232,7 @@ class TestPythonBindings(unittest.TestCase):
             with self.subTest(msg=f"metric_verifier_load: {load}"):
                 with self.assertRaises(desb.ConfigurationError):
                     check_metric_verifier_failure(load.path, load.options)
-                
+
 
 
 class TestMaxFEM(unittest.TestCase):
@@ -299,6 +299,35 @@ class TestGaRfdPythonMetric(unittest.TestCase):
         finally:
             tmp_path.unlink()
 
+class TestRfdVerifier(unittest.TestCase):
+    _TABLE = (
+        pathlib.Path(__file__).resolve().parents[2]
+        / "examples/datasets/rfd/sample_from_GARFD_paper.csv"
+    )
+
+    def test_manually_created_rfd(self):
+        rfd = desb.rfd.RFD(
+            lhs_indices=[0],
+            rhs_index=1,
+        )
+
+        verifier = desb.rfd_verification.algorithms.Default()
+        verifier.load_data(table=(str(self._TABLE), ",", True))
+        verifier.execute(
+            rfd=rfd,
+            metrics=[
+                desb.rfd.abs_threshold_metric(1),
+                desb.rfd.abs_threshold_metric(5),
+                desb.rfd.equality_metric(),
+            ],
+            min_similarity=[1.0],
+            minconf=0.8,
+        )
+
+        self.assertFalse(verifier.rfd_holds())
+        self.assertAlmostEqual(verifier.get_support(), 1.0 / 3.0)
+        self.assertAlmostEqual(verifier.get_confidence(), 5.0 / 7.0)
+        self.assertEqual(verifier.get_violations(), [(1, 2), (5, 6)])
 
 if __name__ == "__main__":
     unittest.main()

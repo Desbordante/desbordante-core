@@ -735,3 +735,16 @@ desbordante_add_test(
     spdlog::spdlog_header_only
     Boost::headers
 )
+
+# --- RFD verifier ---
+desbordante_add_test(
+    rfd.verifier
+    SRCS
+    test_rfd_verifier.cpp
+    LIBS
+    ${DESBORDANTE_PREFIX}::rfd::verifier
+    ${DESBORDANTE_PREFIX}::testlib::common
+    ${DESBORDANTE_PREFIX}::algos
+    spdlog::spdlog_header_only
+    Boost::headers
+)

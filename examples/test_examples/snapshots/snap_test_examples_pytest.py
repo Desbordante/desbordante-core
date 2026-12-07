@@ -7738,6 +7738,33 @@ Third violating cluster:
 
 '''
 
+snapshots['test_example[basic/verifying_rfd.py-None-verifying_rfd_output] verifying_rfd_output'] = '''Input table:
+0: height=175 cm, weight=70 kg, shoe size=40
+1: height=175 cm, weight=75 kg, shoe size=39
+2: height=175 cm, weight=69 kg, shoe size=40
+3: height=176 cm, weight=71 kg, shoe size=40
+4: height=178 cm, weight=81 kg, shoe size=41
+5: height=169 cm, weight=73 kg, shoe size=37
+6: height=170 cm, weight=62 kg, shoe size=39
+
+RFD: similar height -> similar weight
+Maximum height difference: 1 cm
+Maximum weight difference: 5 kg
+Minimum confidence: 0.8
+Holds: False
+Support: 0.333
+Confidence: 0.714
+Violating row pairs: [(1, 2), (5, 6)]
+
+Rows 1 and 2:
+{'height_cm': '175', 'weight_kg': '75', 'shoe_size_eu': '39'}
+{'height_cm': '175', 'weight_kg': '69', 'shoe_size_eu': '40'}
+
+Rows 5 and 6:
+{'height_cm': '169', 'weight_kg': '73', 'shoe_size_eu': '37'}
+{'height_cm': '170', 'weight_kg': '62', 'shoe_size_eu': '39'}
+'''
+
 snapshots['test_example[basic/verifying_sd.py-None-verifying_sd_output] verifying_sd_output'] = '''This example demonstrates how to validate Sequential Dependencies
 (SDs) using the Desbordante library. Algorithm is based on the
 article by Lukasz Golab, Howard Karloff, Flip Korn, Avishek Saha,
