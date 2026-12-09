@@ -1,7 +1,7 @@
 #include "core/algorithms/cfd/cfun/quadruple.h"
 
+#include <algorithm>
 #include <cstddef>
-#include <ranges>
 #include <vector>
 
 #include <boost/dynamic_bitset.hpp>
@@ -38,7 +38,7 @@ Quadruple Quadruple::Intersect(Quadruple const& other, size_t min_support,
         }
     }
 
-    std::vector<int> remap(next_id, -1);
+    auto& remap = intersect_buffers.remap;
     Partition new_clusters;
     new_clusters.reserve(next_id);
 

@@ -10,22 +10,28 @@ struct IntersectBuffers {
     std::vector<unsigned int> assoc;
     std::vector<unsigned int> counts;
     std::vector<unsigned int> elem_result;
+    std::vector<int> remap;
 
     IntersectBuffers() noexcept = default;
 
     IntersectBuffers(size_t num_rows)
-        : assoc(num_rows + 1, 0), counts(num_rows + 1, 0), elem_result(num_rows + 1, 0) {}
+        : assoc(num_rows + 1, 0),
+          counts(num_rows + 1, 0),
+          elem_result(num_rows + 1, 0),
+          remap(num_rows + 1, -1) {}
 
     void Reset() {
         std::fill(assoc.begin(), assoc.end(), 0);
         std::fill(counts.begin(), counts.end(), 0);
         std::fill(elem_result.begin(), elem_result.end(), 0);
+        std::fill(remap.begin(), remap.end(), -1);
     }
 
     void Clear() {
         assoc.clear();
         counts.clear();
         elem_result.clear();
+        remap.clear();
     }
 };
 

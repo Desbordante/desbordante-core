@@ -100,6 +100,7 @@ void BindFdFirst(py::module_& cfd_module) {
             .def(py::init<RawCFD::RawItems, RawCFD::RawItem>(), py::arg("lhs"), py::arg("rhs"))
             .def(py::init(&CreateRawCFDFromTuples), py::arg("lhs"), py::arg("rhs"))
             .def("__str__", &RawCFD::ToString)
+            .def("__repr__", &RawCFD::ToString)
             .def_property_readonly("lhs", &RawCFD::GetLhs)
             .def_property_readonly("rhs", &RawCFD::GetRhs)
             .def_property_readonly("support", &RawCFD::GetSupport)
@@ -178,6 +179,8 @@ void BindCfun(pybind11::module_& cfd_module) {
                     }));
 
     py::class_<CCFD>(cfun_module, "CCFD")
+            .def(py::init<FD, CCFD::Tableau, std::size_t>(), py::arg("embedded_fd"),
+                 py::arg("tableau"), py::arg("support"))
             .def("__str__", &CCFD::ToString)
             .def("__repr__", &CCFD::ToString)
             .def_property_readonly("embedded_fd", &CCFD::GetEmbeddedFd)
@@ -227,7 +230,7 @@ void BindCfun(pybind11::module_& cfd_module) {
                         for (size_t i = 0; i < tableau_tuple.size(); ++i) {
                             auto condition_tuple = tableau_tuple[i].cast<py::tuple>();
                             if (condition_tuple.size() != 2) {
-                                throw std::runtime_error("Invalid state for embedded FD pickle!");
+                                throw std::runtime_error("Invalid state for Condition pickle!");
                             }
                             auto pattern = condition_tuple[0].cast<std::vector<std::string>>();
                             auto support = condition_tuple[1].cast<std::size_t>();

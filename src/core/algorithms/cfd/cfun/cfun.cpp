@@ -21,9 +21,10 @@ void CFUN::RegisterOptions() {
     DESBORDANTE_OPTION_USING;
     RegisterOption(config::kTableOpt(&input_table_));
 
-    auto check_supp = [](unsigned int value) {
-        if (value == 0) {
-            throw config::ConfigurationError("Minimum support must be greater than 0.");
+    auto check_supp = [this](unsigned int value) {
+        if (value == 0 || value > cfd_relation_->GetNumRows()) {
+            throw config::ConfigurationError(
+                    "Minimum support must be between 1 and the number of tuples (inclusive).");
         }
     };
     RegisterOption(Option{&min_support_, kCfdMinimumSupport, kDCfdMinimumSupport, 1u}.SetValueCheck(
@@ -180,7 +181,7 @@ CCFD CFUN::DisplayCFD(Quadruple const& X, unsigned int num_col,
 
     std::ranges::transform(valid_cluster_id, std::back_inserter(tableau), [&](auto cluster_id) {
         std::vector<std::string> pattern;
-        pattern.reserve(lhs.size() + 1);
+        pattern.reserve(lhs.count() + 1);
 
         auto const& indices = clusters[cluster_id].indices;
         cfd_support += indices.size();
