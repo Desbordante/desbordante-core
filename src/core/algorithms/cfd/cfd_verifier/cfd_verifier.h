@@ -13,6 +13,10 @@ namespace algos::cfd_verifier {
 
 using CFDAttributeValuePair = std::pair<std::string, std::string>;
 
+// TODO: CFDVerifier accepts a single RawCFD pattern. CFUN produces a CCFD
+// (embedded FD + tableau); verifying a CCFD currently requires splitting the
+// tableau into RawCFDs. Decide whether to add a CCFD overload/adapter here or
+// keep the split workflow documented in examples/basic/mining_cfun.py.
 class CFDVerifier : public Algorithm {
 private:
     config::InputTable input_table_;
