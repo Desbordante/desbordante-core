@@ -268,7 +268,7 @@ Then run the following commands:
 ```sh 
 sudo apt update && sudo apt upgrade
 sudo apt install g++ cmake ninja-build libboost-all-dev python3 python3-venv
-export CXX=g++
+export CXX=g++ 
 ```
 The last line sets g++ as CMake compiler in your terminal session.
 You can also set it by default in all sessions: `echo 'export CXX=g++' >> ~/.profile`
