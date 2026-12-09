@@ -22,8 +22,6 @@ struct IntersectBuffers {
     std::vector<unsigned int> elem_result;
     std::vector<int> remap;
 
-    IntersectBuffers() noexcept = default;
-
     IntersectBuffers(size_t num_rows)
         : assoc(num_rows + 1, 0),
           counts(num_rows + 1, 0),
@@ -36,19 +34,10 @@ struct IntersectBuffers {
         std::fill(elem_result.begin(), elem_result.end(), 0);
         std::fill(remap.begin(), remap.end(), -1);
     }
-
-    void Clear() {
-        assoc.clear();
-        counts.clear();
-        elem_result.clear();
-        remap.clear();
-    }
 };
 
 struct ProbingBuffer {
     std::vector<unsigned int> probing_table;
-
-    ProbingBuffer() noexcept = default;
 
     ProbingBuffer(size_t num_rows) : probing_table(num_rows, 0) {}
 
@@ -64,10 +53,6 @@ struct ProbingBuffer {
 
     void Reset() {
         std::fill(probing_table.begin(), probing_table.end(), 0);
-    }
-
-    void Clear() {
-        probing_table.clear();
     }
 };
 }  // namespace algos::cfd::cfun
