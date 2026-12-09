@@ -6,6 +6,16 @@
 #include <vector>
 
 namespace algos::cfd::cfun {
+struct ProjectionHitsBuffer {
+    std::vector<unsigned int> hits;
+
+    explicit ProjectionHitsBuffer(size_t num_rows) : hits(num_rows, 0) {}
+
+    void Reset() {
+        std::fill(hits.begin(), hits.end(), 0);
+    }
+};
+
 struct IntersectBuffers {
     std::vector<unsigned int> assoc;
     std::vector<unsigned int> counts;

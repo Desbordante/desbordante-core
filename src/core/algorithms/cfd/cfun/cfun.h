@@ -40,7 +40,8 @@ private:
                     std::vector<size_t> const& valid_cluster_id);
 
     void ComputeQuasiClosures(Level& current, Level const& last);
-    void GenerateNextLevel(Level& last, Level& current);
+    void GenerateNextLevel(Level& last, Level& current,
+                           ProjectionHitsBuffer& projection_hits_buffer);
 
     void MakeExecuteOptsAvailable() override;
     void RegisterOptions();

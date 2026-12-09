@@ -12,7 +12,7 @@ private:
 
 public:
     AttributeIndex(std::vector<Quadruple> const& level);
-    std::vector<Quadruple const*> GetAllSubsets(Quadruple const& attributes) const;
-    bool AllSubsetsContains(Quadruple::AttributeSet attributes) const;
+    std::vector<Quadruple const*> GetImmediateSubsets(
+            Quadruple::AttributeSet const& attributes) const;
 };
 }  // namespace algos::cfd::cfun

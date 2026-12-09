@@ -47,8 +47,10 @@ void CFUN::ExecuteInternal() {
     LOG_INFO("Starting CFUN with min_support = {}", min_support_);
     auto start_time = std::chrono::system_clock::now();
 
-    intersect_buffers_ = IntersectBuffers(cfd_relation_->GetNumRows());
-    probing_buffer_ = ProbingBuffer(cfd_relation_->GetNumRows());
+    auto const num_rows = cfd_relation_->GetNumRows();
+    intersect_buffers_ = IntersectBuffers(num_rows);
+    probing_buffer_ = ProbingBuffer(num_rows);
+    ProjectionHitsBuffer projection_hits_buffer(num_rows);
 
     auto last = BuildZeroLevel();
     auto current = BuildFirstLevel();
@@ -57,7 +59,7 @@ void CFUN::ExecuteInternal() {
     while (!current.empty()) {
         ComputeClosures(current, last, mono_attr_ec);
         ComputeQuasiClosures(current, last);
-        GenerateNextLevel(last, current);
+        GenerateNextLevel(last, current, projection_hits_buffer);
     }
     ComputeClosures(current, last, mono_attr_ec);
 
@@ -205,12 +207,13 @@ void CFUN::ComputeQuasiClosures(Level& current, Level const& last) {
     auto attr_to_candidate = AttributeIndex(last);
 
     for (auto& candidate : current) {
-        auto subsets = attr_to_candidate.GetAllSubsets(candidate);
+        auto subsets = attr_to_candidate.GetImmediateSubsets(candidate.GetAttributes());
         candidate.UpdateQuasiClosure(subsets, probing_buffer_);
     }
 }
 
-void CFUN::GenerateNextLevel(Level& last, Level& current) {
+void CFUN::GenerateNextLevel(Level& last, Level& current,
+                             ProjectionHitsBuffer& projection_hits_buffer) {
     std::swap(last, current);
     current.clear();
     if (last.empty()) {
@@ -227,13 +230,18 @@ void CFUN::GenerateNextLevel(Level& last, Level& current) {
                 break;
             }
 
-            if (!attr_to_candidate.AllSubsetsContains(candidate_i.GetAttributes() |
-                                                      candidate_j.GetAttributes())) {
+            auto const attributes = candidate_i.GetAttributes() | candidate_j.GetAttributes();
+            auto subsets = attr_to_candidate.GetImmediateSubsets(attributes);
+            if (subsets.size() != attributes.count()) {
                 continue;
             }
 
             auto candidate_ij = candidate_i.Intersect(candidate_j, min_support_, intersect_buffers_,
                                                       probing_buffer_);
+            // The product already checks membership in both joined partitions.
+            std::erase(subsets, &candidate_i);
+            std::erase(subsets, &candidate_j);
+            candidate_ij.PruneClustersWithMissingProjections(subsets, projection_hits_buffer);
 
             if (candidate_ij.IsEmptySets()) {
                 continue;

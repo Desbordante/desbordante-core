@@ -93,6 +93,29 @@ void Quadruple::PruneRedundantSets(Quadruple const& X, std::vector<size_t> const
                   [&](auto const& cluster) { return used_rows_mask.test(cluster.indices[0]); });
 }
 
+void Quadruple::PruneClustersWithMissingProjections(
+        std::vector<Quadruple const*> const& projections,
+        ProjectionHitsBuffer& projection_hits_buffer) {
+    if (projections.empty() || clusters_.empty()) {
+        return;
+    }
+
+    projection_hits_buffer.Reset();
+    auto& projection_hits = projection_hits_buffer.hits;
+    for (auto const* projection : projections) {
+        for (auto const& cluster : projection->clusters_) {
+            for (auto row : cluster.indices) {
+                ++projection_hits[row];
+            }
+        }
+    }
+
+    // All rows in a cluster have the same values on each projection.
+    std::erase_if(clusters_, [&](auto const& cluster) {
+        return projection_hits[cluster.indices.front()] != projections.size();
+    });
+}
+
 void Quadruple::UpdateClosure(std::vector<size_t> const& valid_cluster_ids,
                               unsigned int attribute_num) {
     for (auto id : valid_cluster_ids) {

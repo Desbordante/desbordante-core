@@ -13,6 +13,7 @@
 #include "core/algorithms/cfd/cfun/cfun.h"
 #include "core/config/names.h"
 #include "tests/common/all_csv_configs.h"
+#include "tests/common/csv_config_util.h"
 
 namespace tests {
 
@@ -99,7 +100,20 @@ INSTANTIATE_TEST_SUITE_P(
                             {"[C] -> A", {".p.| (a)", ".q.| (b)", ".r.| (c)", ".s.| (d)"}},
                             {"[C] -> B", {".p.| (w)", ".q.| (x)", ".r.| (y)", ".s.| (z)"}}}),
                 // All patterns have support 1, even though each CFD covers four rows.
-                CFUNParams(kMaximumCardinality, 2, {})));
+                CFUNParams(kMaximumCardinality, 2, {}),
+                // C=0 and D=1 already imply E=0 without adding A and B to the LHS.
+                CFUNParams({kTestDataDir / "cfun_redundant_projection.csv", ',', true}, 1,
+                           {{"[A] -> B", {".0.| (1)"}},      {"[A] -> E", {".0.| (1)"}},
+                            {"[A C] -> D", {".0..0.| (0)"}}, {"[A D] -> C", {".0..1.| (1)"}},
+                            {"[B] -> A", {".0.| (1)"}},      {"[B] -> C", {".0.| (1)"}},
+                            {"[B] -> D", {".0.| (1)"}},      {"[B] -> E", {".0.| (1)"}},
+                            {"[C] -> B", {".0.| (1)"}},      {"[C] -> D", {".1.| (1)"}},
+                            {"[C] -> E", {".1.| (1)"}},      {"[C D] -> A", {".0..1.| (1)"}},
+                            {"[C D] -> E", {".0..1.| (0)"}}, {"[C E] -> D", {".0..1.| (0)"}},
+                            {"[D] -> B", {".0.| (1)"}},      {"[D] -> C", {".0.| (0)"}},
+                            {"[D] -> E", {".0.| (1)"}},      {"[D E] -> C", {".1..1.| (1)"}},
+                            {"[E] -> A", {".0.| (1)"}},      {"[E] -> B", {".0.| (1)"}},
+                            {"[E] -> C", {".0.| (0)"}},      {"[E] -> D", {".0.| (1)"}}})));
 
 INSTANTIATE_TEST_SUITE_P(
         CFUNParamTest, CFUNTest,

@@ -2,8 +2,6 @@
 
 #include <vector>
 
-#include <boost/dynamic_bitset.hpp>
-
 #include "core/algorithms/cfd/cfun/quadruple.h"
 #include "core/util/bitset_utils.h"
 
@@ -15,26 +13,10 @@ AttributeIndex::AttributeIndex(std::vector<Quadruple> const& level) {
     }
 }
 
-bool AttributeIndex::AllSubsetsContains(Quadruple::AttributeSet attributes) const {
-    auto subset = attributes;
-
-    for (auto attr = attributes.find_first(); attr != boost::dynamic_bitset<>::npos;
-         attr = attributes.find_next(attr)) {
-        subset.reset(attr);
-
-        if (!index_.contains(subset)) {
-            return false;
-        }
-        subset.set(attr);
-    }
-
-    return true;
-}
-
-std::vector<Quadruple const*> AttributeIndex::GetAllSubsets(Quadruple const& candidate) const {
-    auto const& attributes = candidate.GetAttributes();
+std::vector<Quadruple const*> AttributeIndex::GetImmediateSubsets(
+        Quadruple::AttributeSet const& attributes) const {
     std::vector<Quadruple const*> subsets;
-    subsets.reserve(attributes.size());
+    subsets.reserve(attributes.count());
 
     auto subset = attributes;
 

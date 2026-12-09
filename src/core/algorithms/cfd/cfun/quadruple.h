@@ -9,6 +9,7 @@ namespace algos::cfd::cfun {
 
 struct IntersectBuffers;
 struct ProbingBuffer;
+struct ProjectionHitsBuffer;
 
 class Quadruple {
 public:
@@ -55,6 +56,8 @@ public:
                                  std::vector<unsigned int> const& target_col_ec) const;
     void PruneRedundantSets(Quadruple const& subset, std::vector<size_t> const& valid_cluster_ids,
                             size_t num_rows);
+    void PruneClustersWithMissingProjections(std::vector<Quadruple const*> const& projections,
+                                             ProjectionHitsBuffer& projection_hits_buffer);
     void UpdateClosure(std::vector<size_t> const& valid_cluster_ids, unsigned int attribute_num);
     void UpdateQuasiClosure(std::vector<Quadruple const*> const& subsets, ProbingBuffer& probing);
 };
