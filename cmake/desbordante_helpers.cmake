@@ -132,7 +132,7 @@ function(desbordante_add_test name)
 
     target_sources(${name} PRIVATE ${arg_SRCS})
 
-    list(APPEND arg_LIBS ${DESBORDANTE_PREFIX}.testlib.main gtest
+    list(APPEND arg_LIBS ${DESBORDANTE_PREFIX}.testlib.main GTest::gtest
          ${DESBORDANTE_PREFIX}.compile_feats
     )
     target_link_libraries(${name} PRIVATE ${arg_LIBS})

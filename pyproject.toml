@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core", "pybind11", "cmake>=3.25"]
+requires = ["scikit-build-core", "cmake>=3.25"]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -34,10 +34,9 @@ DESBORDANTE_BUILD_TESTS = "OFF"
 DESBORDANTE_UNPACK_DATASETS = "OFF"
 ASAN = "OFF"
 CMAKE_BUILD_TYPE = "Release"
-CPM_SOURCE_CACHE = { env = "CPM_SOURCE_CACHE", default = "./cmake/cpm-cache" }
 
 [tool.scikit-build.sdist]
-include = ["lib/*"]
+include = ["vcpkg.json", "vcpkg-configuration.json", "ports/**", "triplets/**", "cmake/*.cmake"]
 exclude = [
     "datasets/*",
     "images/*",

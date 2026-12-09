@@ -5,7 +5,7 @@ include(GoogleTest)
 set(NAME testlib.main)
 desbordante_add_lib(NAME OBJECT)
 target_sources(${NAME} PRIVATE main.cpp)
-target_link_libraries(${NAME} PRIVATE spdlog::spdlog_header_only gtest)
+target_link_libraries(${NAME} PRIVATE spdlog::spdlog_header_only GTest::gtest)
 
 set(NAME testlib.gfd.paths)
 desbordante_add_lib(NAME OBJECT)
@@ -19,7 +19,7 @@ target_sources(${NAME} PRIVATE test_hash_util.cpp)
 set(NAME testlib.ind)
 desbordante_add_lib(NAME OBJECT)
 target_sources(${NAME} PRIVATE test_ind_util.cpp)
-target_link_libraries(${NAME} PRIVATE ${DESBORDANTE_PREFIX}::ind gtest Boost::headers)
+target_link_libraries(${NAME} PRIVATE ${DESBORDANTE_PREFIX}::ind GTest::gtest Boost::headers)
 
 # --- AC ---
 desbordante_add_test(
@@ -46,7 +46,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::ar::verifier
     ${DESBORDANTE_PREFIX}::testlib::common
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -111,7 +111,7 @@ desbordante_add_test(
     LIBS
     ${DESBORDANTE_PREFIX}::parser::csv
     ${DESBORDANTE_PREFIX}::testlib::common
-    gmock
+    GTest::gmock
 )
 
 # --- DataStats ---
@@ -124,7 +124,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::testlib::common
     spdlog::spdlog_header_only
     magic_enum::magic_enum
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -140,7 +140,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::model::types
     ${DESBORDANTE_PREFIX}::model::table
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 desbordante_add_test(
@@ -152,7 +152,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::testlib::common
     spdlog::spdlog_header_only
     magic_enum::magic_enum
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -217,7 +217,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::fd
     ${DESBORDANTE_PREFIX}::afd
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 desbordante_add_test(
@@ -233,7 +233,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::model::table
     ${DESBORDANTE_PREFIX}::model::types
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 desbordante_add_test(
@@ -249,7 +249,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::fd::mine
     ${DESBORDANTE_PREFIX}::testlib::common
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 desbordante_add_test(
@@ -339,7 +339,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::gdd
     ${DESBORDANTE_PREFIX}::gdd::validator
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -355,7 +355,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::algos
     ${DESBORDANTE_PREFIX}::parser::sequence
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -370,7 +370,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::algos
     ${DESBORDANTE_PREFIX}::parser::sequence
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -385,7 +385,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::algos
     ${DESBORDANTE_PREFIX}::parser::sequence
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -415,7 +415,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::fd::tane
     ${DESBORDANTE_PREFIX}::afd
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -428,7 +428,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::gfd::miner
     ${DESBORDANTE_PREFIX}::testlib::gfd::paths
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 desbordante_add_test(
@@ -439,7 +439,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::gfd::validator
     ${DESBORDANTE_PREFIX}::testlib::gfd::paths
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -453,7 +453,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::testlib::common
     ${DESBORDANTE_PREFIX}::algos
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
 )
 
@@ -528,7 +528,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::util
     ${DESBORDANTE_PREFIX}::model::types
     magic_enum::magic_enum
-    gmock
+    GTest::gmock
     Boost::headers
 )
 desbordante_add_test(
@@ -652,7 +652,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::testlib::common
     spdlog::spdlog_header_only
     magic_enum::magic_enum
-    gmock
+    GTest::gmock
     Boost::headers
     ${DESBORDANTE_PREFIX}::model::types
 )
@@ -677,7 +677,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::ucc::pyro
     ${DESBORDANTE_PREFIX}::ucc::hpivalid
     spdlog::spdlog_header_only
-    gmock
+    GTest::gmock
     Boost::headers
     ${DESBORDANTE_PREFIX}::fd::hy::model
 )
@@ -716,7 +716,7 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::testlib::common
     ${DESBORDANTE_PREFIX}::fd::pyro::common
     ${DESBORDANTE_PREFIX}::parser::csv
-    gmock
+    GTest::gmock
     Boost::headers
     ${DESBORDANTE_PREFIX}::model::table
     ${DESBORDANTE_PREFIX}::model::types

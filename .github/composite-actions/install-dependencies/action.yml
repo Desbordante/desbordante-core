@@ -1,73 +1,42 @@
 name: 'Install dependencies'
 description: 'Download and install build system and libraries'
 inputs:
-  os:
-    type: string
-    description: 'Any default runner name in Github Actions'
-    required: true
-
   toolset:
-    type: choice
-    options:
-      gcc
-      llvm-clang
-      apple-clang
+    description: 'Compiler toolset: gcc, llvm-clang, or apple-clang'
     default: gcc
 
-  install-toolset:
-    type: boolean
-    default: true
-
-  boost-libraries:
-    type: string
-    default: 'container,thread,graph'
+  manylinux:
+    description: 'Build dependencies inside the manylinux_2_28 container, not on the runner'
+    default: 'false'
 
 runs:
   using: 'composite'
   steps:
-    - uses: actions/checkout@v6
-
-    - name: Get short OS name
+    - name: Set vcpkg checkout path
       shell: bash
-      run: |
-        function get_short_os_name() {
-          if [[ $1 == *"ubuntu"* ]]; then
-            echo "ubuntu"
-          elif [[ $1 == *"macos"* ]]; then
-            echo "macos"
-          else
-            echo "ERROR: unknown OS"
-            exit 1
-          fi
-        }
+      run: echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
 
-        echo "OS=$(get_short_os_name ${{ inputs.os }})" >> $GITHUB_ENV
-
-    - name: Set up CPM.cmake cache
-      id: cache-cpm
-      uses: actions/cache@v5
+    - uses: ./.github/composite-actions/cache-vcpkg
       with:
-        path: ./cmake/cpm-cache
-        key: ${{ runner.os }}-cpm-${{ hashFiles('**/CMakeLists.txt') }}-${{ hashFiles('**/cmake/CPM.cmake') }}
-        restore-keys: |
-          ${{ runner.os }}-cpm-
+        profile: ${{ inputs.toolset }}-${{ inputs.manylinux == 'true' && 'manylinux_2_28' || 'native' }}
+        config-file: ${{ inputs.manylinux == 'true' && '.github/workflows/wheel.yml' || '.github/composite-actions/install-dependencies/action.yml' }}
 
     - name: Install build tools using apt
       run: |
         sudo apt-get update -y
-        sudo apt install cmake ninja-build python3 python3-venv -y
+        sudo apt-get install -y cmake ninja-build python3 python3-venv pkg-config curl zip unzip
       shell: bash
-      if: env.OS == 'ubuntu'
+      if: runner.os == 'Linux' && inputs.manylinux != 'true'
     - name: Install build tools using brew
-      run: brew install cmake ninja python3 --formula
+      run: brew install cmake ninja python3 pkgconf --formula
       shell: bash
-      if: env.OS == 'macos'
+      if: runner.os == 'macOS'
 
     - name: Install GCC toolset (on Ubuntu)
       run: |
         sudo apt-get install gcc-14 g++-14 -y
       shell: bash
-      if: inputs.install-toolset == 'true' && inputs.toolset == 'gcc' && env.OS == 'ubuntu'
+      if: inputs.toolset == 'gcc' && runner.os == 'Linux' && inputs.manylinux != 'true'
     - name: Install Clang toolset (on Ubuntu)
       # "all" option is needed to install libc++ and libc++abi
       # apt is hardcoded in llvm.sh, so we can't use it everywhere
@@ -76,63 +45,38 @@ runs:
         chmod +x llvm.sh
         sudo ./llvm.sh 23 all
       shell: bash
-      if: inputs.install-toolset == 'true' && inputs.toolset == 'llvm-clang' && env.OS == 'ubuntu'
+      if: inputs.toolset == 'llvm-clang' && runner.os == 'Linux' && inputs.manylinux != 'true'
     - name: Install GCC toolset (on macOS)
       run: |
         brew install gcc@14
       shell: bash
-      if: inputs.install-toolset == 'true' && inputs.toolset == 'gcc' && env.OS == 'macos'
+      if: inputs.toolset == 'gcc' && runner.os == 'macOS'
     - name: Install LLVM Clang toolset (on macOS)
       run: brew install llvm@20
       shell: bash
-      if: inputs.install-toolset == 'true' && inputs.toolset == 'llvm-clang' && env.OS == 'macos'
+      if: inputs.toolset == 'llvm-clang' && runner.os == 'macOS'
     # Apple Clang is installed by default on macOS runner
 
-    - name: Make lib directory
-      run: |
-        mkdir -p lib
+    - name: Select compiler for CMake and vcpkg
+      if: inputs.manylinux != 'true'
       shell: bash
+      env:
+        TOOLSET: ${{ inputs.toolset }}
+      run: |
+        case "$RUNNER_OS/$TOOLSET" in
+          Linux/gcc|macOS/gcc)
+            printf '%s\n' 'CC=gcc-14' 'CXX=g++-14' ;;
+          Linux/llvm-clang)
+            printf '%s\n' 'CC=clang-23' 'CXX=clang++-23' 'CXXFLAGS=-stdlib=libc++' 'LDFLAGS=-stdlib=libc++ -lc++abi' ;;
+          macOS/llvm-clang)
+            llvm=$(brew --prefix llvm@20)
+            printf '%s\n' "CC=$llvm/bin/clang" "CXX=$llvm/bin/clang++" ;;
+          macOS/apple-clang)
+            printf '%s\n' 'CC=/usr/bin/clang' 'CXX=/usr/bin/clang++' ;;
+          *) echo "Unsupported toolset: $RUNNER_OS/$TOOLSET" >&2; exit 1 ;;
+        esac >> "$GITHUB_ENV"
 
-    - name: Download boost
-      uses: ./.github/composite-actions/download-library
-      with:
-        directory: boost
-        download-command: wget -O boost_1_85_0.tar.gz https://sourceforge.net/projects/boost/files/boost/1.85.0/boost_1_85_0.tar.gz/download && tar xzvf boost_1_85_0.tar.gz && mv boost_1_85_0 boost
-
-    - name: Install Boost built with GCC (on Ubuntu)
-      run: |
-        cd lib/boost
-        ./bootstrap.sh --with-libraries=${{ inputs.boost-libraries }}
-        sudo ./b2 install --prefix=/usr
+    - name: Bootstrap pinned vcpkg
+      if: inputs.manylinux != 'true'
       shell: bash
-      if: inputs.boost-libraries != '' && inputs.toolset == 'gcc' && env.OS == 'ubuntu'
-    - name: Install Boost built with Clang (on Ubuntu)
-      run: |
-        cd lib/boost
-        ./bootstrap.sh --with-libraries=${{ inputs.boost-libraries }}
-        sudo ./b2 install -a --prefix=/usr toolset=clang cxxflags="-stdlib=libc++" \
-         linkflags="-stdlib=libc++"
-      shell: bash
-      if: inputs.boost-libraries != '' && inputs.toolset == 'llvm-clang' && env.OS == 'ubuntu'
-    - name: Install Boost built with GCC (on macOS)
-      run: | 
-        cd lib/boost
-        ./bootstrap.sh --with-libraries=${{ inputs.boost-libraries }}
-        echo "using darwin : : g++-14 ;" > user-config.jam
-        sudo ./b2 install -a --user-config=user-config.jam --prefix=/usr/local
-      shell: bash
-      if: inputs.boost-libraries != '' && inputs.toolset == 'gcc' && env.OS == 'macos'
-    - name: Install Boost built with LLVM Clang (on macOS)
-      run: |
-        cd lib/boost
-        ./bootstrap.sh --with-libraries=${{ inputs.boost-libraries }}
-        echo "using darwin : : $(brew --prefix llvm@20)/bin/clang++ ;" > user-config.jam
-        sudo ./b2 install -a --user-config=user-config.jam --prefix=/usr/local \
-         cxxflags="-std=c++11 -I$(brew --prefix llvm@20)/include" \
-         linkflags="-L$(brew --prefix llvm@20)/lib/c++"
-      shell: bash
-      if: inputs.boost-libraries != '' && inputs.toolset == 'llvm-clang' && env.OS == 'macos'
-    - name: Install Boost built with Apple Clang
-      run: brew install boost
-      shell: bash
-      if: inputs.boost-libraries != '' && inputs.toolset == 'apple-clang'
+      run: bash .github/scripts/bootstrap-vcpkg.sh

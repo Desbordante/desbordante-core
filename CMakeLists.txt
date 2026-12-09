@@ -1,6 +1,21 @@
 cmake_minimum_required(VERSION 3.25)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
+
+# vcpkg resolves optional dependencies when project() loads its toolchain,
+# so we load desbordante_vcpkg now
+option(DESBORDANTE_BUILD_BENCHMARKS "Build benchmarks" OFF)
+option(DESBORDANTE_BUILD_TESTS "Build tests" ON)
+set(DESBORDANTE_BINDINGS
+    OFF
+    CACHE STRING "Build Python bindings"
+)
+set_property(CACHE DESBORDANTE_BINDINGS PROPERTY STRINGS OFF BUILD INSTALL)
+set(DESBORDANTE_SANITIZER
+    ""
+    CACHE STRING "Build with sanitizer, possible values: ADDRESS, UB"
+)
+include(desbordante_vcpkg)
 include(desbordante_helpers)
 
 list(APPEND DESBORDANTE_COMMON_INCLUDE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -52,9 +67,7 @@ endif()
 
 # --- Build Configuration Options ---
 
-option(DESBORDANTE_BUILD_BENCHMARKS "Build benchmarks" OFF)
 option(DESBORDANTE_BUILD_NATIVE "Build for host machine" ON)
-option(DESBORDANTE_BUILD_TESTS "Build tests" ON)
 # This option only takes effect if DESBORDANTE_BUILD_TESTS or DESBORDANTE_BUILD_BENCHMARKS is ON
 option(DESBORDANTE_FETCH_DATASETS "Fetch datasets for tests or benchmarks" ON)
 option(DESBORDANTE_GDB_SYMBOLS "Include debug information for use by GDB" OFF)
@@ -62,20 +75,10 @@ option(DESBORDANTE_CI_REDUCED_DEBUG_INFO "Use reduced debug info intended for CI
 option(DESBORDANTE_UNPACK_DATASETS "Unpack datasets" ON)
 option(DESBORDANTE_USE_LTO "Build using interprocedural optimization" OFF)
 
-set(DESBORDANTE_SANITIZER
-    ""
-    CACHE STRING "Build with sanitizer, possible values: ADDRESS, UB"
-)
 set(DESBORDANTE_LOG_LEVEL
     ""
     CACHE STRING "Set log level, possible values: TRACE, DEBUG, INFO, WARN, ERROR, CRITICAL"
 )
-
-set(DESBORDANTE_BINDINGS
-    OFF
-    CACHE STRING "Build Python bindings"
-)
-set_property(CACHE DESBORDANTE_BINDINGS PROPERTY STRINGS OFF BUILD INSTALL)
 
 # By default select Debug build
 if(NOT CMAKE_BUILD_TYPE)

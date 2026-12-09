@@ -5,6 +5,7 @@ cmake-build-debug/
 CMakeUserPresets.json
 dist/
 lib/
+vcpkg_installed/
 venv/
 datasets/*.sha256
 datasets/*.zip

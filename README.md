@@ -248,78 +248,74 @@ However, as Desbordante core uses C++, additional requirements on the machine ar
 ## Build instructions
 
 ### Ubuntu and macOS
-The following instructions are expected to work for Ubuntu 21.04+ LTS and macOS Sequoia 15.0+ (Apple Silicon).
+These steps cover Ubuntu 21.04+ with GCC and macOS 15.0+ on Apple Silicon with Apple Clang. For other compilers, see the [Desbordante wiki](https://github.com/Desbordante/desbordante-core/wiki/Building).
+
 ### Dependencies
-Prior to cloning the repository and attempting to build the project, ensure that you have the following software:
 
 - GNU GCC, version 14+, LLVM Clang, version 16+, or Apple Clang, version 16+
 - CMake, version 3.25+
-- Boost library built with compiler you're going to use (GCC or Clang), version 1.85-1.86, 1.88+
+- Git and Ninja
+- Python >=3.10 with development headers (for Python bindings)
+- A bootstrapped [vcpkg](https://github.com/microsoft/vcpkg) checkout, as described below
 
-Instructions below are given for GCC (on Linux) and Apple Clang (on macOS).
-Instructions for other supported compilers can be found in [Desbordante wiki](https://github.com/Desbordante/desbordante-core/wiki/Building).
+vcpkg installs the C++ dependencies from `vcpkg.json`. Do not install Boost separately or set `BOOST_ROOT` when using vcpkg. The pybind11 overlay lets bindings use your Python interpreter instead of installing vcpkg's Python.
 
-#### Ubuntu dependencies installation (GCC)
+#### Ubuntu (GCC)
 
-For Ubuntu versions earlier than 24.04, you need to add the Kitware APT repository to your system 
-by following their [official guide](https://apt.kitware.com) to install the latest version of CMake.
-
-Then run the following commands:
-```sh 
+On Ubuntu releases before 24.04, use the [Kitware APT repository](https://apt.kitware.com) to get a recent CMake. Check that the installed GCC meets the version requirement above.
+```sh
 sudo apt update && sudo apt upgrade
-sudo apt install g++ cmake ninja-build libboost-all-dev python3 python3-venv
+sudo apt install g++ cmake ninja-build git curl zip unzip tar pkg-config python3 python3-dev python3-venv
+export CC=gcc
 export CXX=g++
 ```
-The last line sets g++ as CMake compiler in your terminal session.
-You can also set it by default in all sessions: `echo 'export CXX=g++' >> ~/.profile`
 
-For Ubuntu 24.04 and above, you can skip to the build steps. For older versions the Ubuntu APT repository
-might not have a compatible version of Boost, so you'll need to install it manually:
-```sh
-wget https://archives.boost.io/release/1.89.0/source/boost_1_89_0.tar.gz
-tar xzvf boost_1_89_0.tar.gz
-cd boost_1_89_0 && ./bootstrap.sh
-sudo ./b2 install --prefix=/usr/
-```
+#### macOS (Apple Clang)
 
-#### macOS dependencies installation (Apple Clang)
-
-Install Xcode Command Line Tools if you don't have them. Run:
+Install the Xcode Command Line Tools if needed:
 ```sh
 xcode-select --install
 ```
-Follow the prompts to continue.
 
-To install the build dependencies on macOS we recommend to use [Homebrew](https://brew.sh/) package manager. With Homebrew
-installed, run the following commands:
+Install the remaining tools with [Homebrew](https://brew.sh/):
 ```sh
-brew install cmake boost
+brew install cmake ninja git python
 ```
-After installation, check `cmake --version`. If command is not found, then you need to add to environment path to
-homebrew installed packages. To do this open `~/.zprofile` (for Zsh) or
-`~/.bash_profile` (for Bash) and add to the end of the file the output of `brew shellenv`.
-After that, restart the terminal and check the version of CMake again, now it should be displayed.
+If `cmake --version` fails because CMake is not on `PATH`, add the output of `brew shellenv` to `~/.zprofile` (Zsh) or `~/.bash_profile` (Bash) and open a new terminal.
 
-Run the following commands:
+Select Apple Clang:
 ```sh
+export CC=clang
 export CXX=clang++
-export BOOST_ROOT=$(brew --prefix boost)
 ```
-These commands set Apple Clang and Homebrew Boost as default in CMake in your terminal session.
-You can also add them to the end of `~/.profile` to set this by default in all sessions.
+
+#### Setting up vcpkg
+
+Clone vcpkg outside the project and bootstrap the checkout matching the manifest's builtin baseline:
+```sh
+git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
+git -C "$HOME/vcpkg" checkout ec48c11eae9448c8c6e7739d93e06fa2433aa95f
+"$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+export VCPKG_ROOT="$HOME/vcpkg"
+```
+With `VCPKG_ROOT` set, the CMake presets use vcpkg. The first configure installs the dependencies for the enabled build options; no separate `vcpkg install` is needed.
+
+Set `CC`/`CXX` and any `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, or `MACOSX_DEPLOYMENT_TARGET` before configuring so the project and vcpkg use the same settings. Use a fresh build directory when changing compilers or toolchains, including when migrating to vcpkg.
+
+To use another package manager, pass `-DCMAKE_TOOLCHAIN_FILE=/path/to/toolchain.cmake`. A plain `cmake -S . -B build/manual` does not select vcpkg and can use dependencies already in CMake's search paths.
 
 ### Building the project
 #### Building the Python module using pip
 
-Clone the repository, change the current directory to the project directory and run the following commands:
+From the Desbordante checkout, with `VCPKG_ROOT` exported:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install .
+CMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" python3 -m pip install .
 ```
 
-Now it is possible to `import desbordante` as a module from within the created virtual environment. 
+To use the bindings, run `import desbordante` in the virtual environment.
 
 #### Building tests & the Python module manually
 The build is driven by [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html). To list available presets run: `cmake --list-presets`.

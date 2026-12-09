@@ -3,12 +3,13 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 
-#include <boost/json/src.hpp>
+#include <boost/json.hpp>
 
 namespace benchmark::util {
 

@@ -19,6 +19,7 @@ target_link_libraries(
             ${DESBORDANTE_PREFIX}::nar::des
             ${DESBORDANTE_PREFIX}::od::fast
             ${DESBORDANTE_PREFIX}.compile_feats
+            Boost::json
             Boost::program_options
             magic_enum::magic_enum
             spdlog::spdlog_header_only
