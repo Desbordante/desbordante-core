@@ -83,13 +83,21 @@ jobs:
         with:
           os: ${{ matrix.system.os }}
           toolset: ${{ matrix.system.toolset }}
+          ccache-key: core-${{ matrix.system.os }}-${{ matrix.system.toolset }}-${{ matrix.cfg.PRESET }}
       - name: Build
         shell: bash
+        env:
+          PORTABLE_RELEASE: ${{ runner.os == 'Linux' && matrix.system.toolset == 'gcc' && matrix.cfg.PRESET == 'release' }}
         run: |
           export ${{ matrix.system.env }}
 
+          portable_opts=()
+          # Reuse cached objects across GCC runners with different CPU models.
+          if [[ "$PORTABLE_RELEASE" == true ]]; then
+            portable_opts+=(-DDESBORDANTE_BUILD_NATIVE=OFF)
+          fi
           cmake --version
-          cmake --preset ${{ matrix.cfg.PRESET }} ${{ matrix.cfg.CMAKE_OPTS }}
+          cmake --preset ${{ matrix.cfg.PRESET }} ${{ matrix.cfg.CMAKE_OPTS }} "${portable_opts[@]}"
           cmake --build --preset ${{ matrix.cfg.PRESET }}
       - name: Test
         shell: bash

@@ -45,6 +45,7 @@ jobs:
         with:
           os: ubuntu-latest
           toolset: gcc
+          ccache-key: examples-ubuntu-latest-gcc
 
       - name: Build pip package
         shell: bash

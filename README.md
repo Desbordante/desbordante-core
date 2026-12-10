@@ -382,6 +382,13 @@ log.setLevel(logging.INFO) # Or logging.DEBUG, logging.TRACE, etc.
 
 ## Troubleshooting
 
+### Compiler caching
+
+To use an installed ccache locally, add `-DCMAKE_CXX_COMPILER_LAUNCHER=ccache` when
+configuring with CMake. Use ccache 4.12 or newer when caching builds with `-march=native`.
+Run `ccache -c` to trim the cache to its configured limits or `ccache -C` to clear it.
+To disable the launcher for an existing build, reconfigure with `-DCMAKE_CXX_COMPILER_LAUNCHER=`.
+
 ### No type hints in IDE
 If type hints don't work for you in Visual Studio Code, for example, then install stubs using the command:
 ```sh
