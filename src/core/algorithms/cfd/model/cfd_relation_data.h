@@ -32,6 +32,8 @@ private:
 public:
     unsigned GetAttrsNumber() const;
     size_t GetNumRows() const override;
+    std::size_t GetNumItems() const;
+    std::vector<Transaction> const& GetDataRows() const;
     Transaction const& GetRow(unsigned) const;
     AttributeIndex GetAttrIndex(int item_index) const;
     unsigned Frequency(int i) const;
