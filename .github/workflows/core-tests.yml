@@ -72,8 +72,7 @@ jobs:
         cfg:
           - { PRESET: release }
           - { PRESET: debug, CMAKE_OPTS : '-DDESBORDANTE_CI_REDUCED_DEBUG_INFO=ON' }
-          - { PRESET: asan, CMAKE_OPTS : '-DDESBORDANTE_CI_REDUCED_DEBUG_INFO=ON' }
-          - { PRESET: ubsan, CMAKE_OPTS : '-DCMAKE_CXX_FLAGS_DEBUG="-O1" -DDESBORDANTE_CI_REDUCED_DEBUG_INFO=ON' }
+          - { PRESET: ubsan-asan, CMAKE_OPTS : '-DDESBORDANTE_CI_REDUCED_DEBUG_INFO=ON' }
 
     runs-on: ${{ matrix.system.os }}
     steps:
