@@ -31,7 +31,7 @@
             "displayName": "Undefined Behavior Sanitizer",
             "inherits": "debug",
             "cacheVariables": {
-                "DESBORDANTE_SANITIZER": "UB"
+                "DESBORDANTE_SANITIZERS": "UB"
             }
         },
         {
@@ -39,8 +39,16 @@
             "displayName": "Address Sanitizer",
             "inherits": "debug",
             "cacheVariables": {
-                "DESBORDANTE_SANITIZER": "ADDRESS",
+                "DESBORDANTE_SANITIZERS": "ADDRESS",
                 "CMAKE_CXX_FLAGS_DEBUG": "-O1"
+            }
+        },
+        {
+            "name": "ubsan-asan",
+            "displayName": "Undefined Behavior and Address Sanitizers",
+            "inherits": "debug",
+            "cacheVariables": {
+                "DESBORDANTE_SANITIZERS": "UB;ADDRESS"
             }
         },
         {
@@ -73,6 +81,11 @@
             "name": "asan",
             "configurePreset": "asan",
             "displayName": "Address Sanitizer build"
+        },
+        {
+            "name": "ubsan-asan",
+            "configurePreset": "ubsan-asan",
+            "displayName": "Undefined Behavior and Address Sanitizers build"
         },
         {
             "name": "benchmark",
@@ -126,6 +139,12 @@
             "name": "asan",
             "displayName": "Test ASan build excluding heavy tests",
             "configurePreset": "asan",
+            "inherits": "light"
+        },
+        {
+            "name": "ubsan-asan",
+            "displayName": "Test UBSan and ASan build excluding heavy tests",
+            "configurePreset": "ubsan-asan",
             "inherits": "light"
         }
     ]
