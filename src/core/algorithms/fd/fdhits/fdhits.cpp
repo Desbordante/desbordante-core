@@ -76,6 +76,8 @@ void FDHits::ExecuteInternal() {
     std::vector<std::pair<std::vector<size_t>, size_t>> raw_fds;
 
     if (mode_ == "per_target") {
+        EdgeHashCollector<edges::DefaultEdge> known_edges;
+
         struct TargetFDCollector {
             size_t target{};
             std::vector<std::pair<std::vector<size_t>, size_t>>& sink;
@@ -93,6 +95,10 @@ void FDHits::ExecuteInternal() {
             Sampler<Problem> sampling(problem, sampling_factor_, custom_random_opt_);
 
             EdgeHashCollector<EdgeType> collector;
+            // A row pair is a counterexample for every RHS in its difference set.
+            for (auto const& edge : known_edges.Edges()) {
+                if (edge.Contains(target)) collector.Consume(edge);
+            }
             for (size_t c = 0; c < pli_table.GetColumnCount(); ++c) {
                 if (c != target) {
                     sampling.SamplePLI(pli_table.GetColumnPli(c), collector);
@@ -107,6 +113,9 @@ void FDHits::ExecuteInternal() {
                     pli_table, consumer, problem, sampling);
 
             SearchDE(input, validator, target);
+            for (auto& edge : input) {
+                known_edges.Consume(std::move(edge));
+            }
         }
     } else {
         using Problem = problems::MultiFDProblem;
