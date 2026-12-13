@@ -21,6 +21,7 @@
 #include "core/algorithms/fd/fdhits/validator/pli_validator.h"
 #include "core/algorithms/fd/hycommon/preprocessor.h"
 #include "core/algorithms/fd/hycommon/util/pli_util.h"
+#include "core/config/custom_random_seed/option.h"
 #include "core/config/fdhits_mode/option.h"
 #include "core/config/names.h"
 #include "core/config/tabular_data/input_table/option.h"
@@ -32,10 +33,11 @@ FDHits::FDHits() {
     RegisterOption(config::kTableOpt(&input_table_));
     MakeOptionsAvailable({config::names::kTable});
     RegisterOption(config::kFDHitsModeOpt(&mode_));
+    RegisterOption(config::kCustomRandomFlagOpt(&custom_random_opt_));
 }
 
 void FDHits::MakeExecuteOptsAvailableFDInternal() {
-    MakeOptionsAvailable({config::names::kFDHitsMode});
+    MakeOptionsAvailable({config::names::kFDHitsMode, config::kCustomRandomFlagOpt.GetName()});
 }
 
 void FDHits::RegisterFDs(std::vector<std::pair<std::vector<size_t>, size_t>> const& fds,
@@ -89,50 +91,48 @@ void FDHits::ExecuteInternal() {
             using EdgeType = edges::DefaultEdge;
 
             Problem problem(target, &pli_table);
-            Sampler<Problem> sampling(&problem, &pli_table, sampling_factor_);
+            Sampler<Problem> sampling(&problem, sampling_factor_, custom_random_opt_);
 
             EdgeHashCollector<EdgeType> collector;
             for (size_t c = 0; c < pli_table.GetColumnCount(); ++c) {
                 if (c != target) {
-                    sampling.SamplePLI(pli_table.GetColumnPli(c), &collector);
+                    sampling.SamplePLI(pli_table.GetColumnPli(c), collector);
                 }
             }
 
-            Hypergraph<EdgeType> input =
-                    collector.ToGraph(EdgeType::Filled(pli_table.GetColumnCount()));
+            Hypergraph<EdgeType> input = collector.ToGraph(pli_table.GetColumnCount());
 
             TargetFDCollector consumer{target, &raw_fds};
 
             PLIValidator<EdgeType, TargetFDCollector, Sampler<Problem>, Problem> validator(
-                    &pli_table, &consumer, &problem, &sampling);
+                    &pli_table, consumer, &problem, &sampling);
 
             SearchDE(&input, &validator);
         }
     } else {
         using Problem = problems::MultiFDProblem;
         using EdgeType = Problem::EdgeType;
-        Problem problem(&pli_table, false);
+        Problem problem(&pli_table);
 
-        Sampler<Problem> sampling(&problem, &pli_table, sampling_factor_);
+        Sampler<Problem> sampling(&problem, sampling_factor_, custom_random_opt_);
 
         EdgeHashCollector<EdgeType> collector;
         for (size_t c = 0; c < pli_table.GetColumnCount(); ++c) {
-            sampling.SamplePLI(pli_table.GetColumnPli(c), &collector);
+            sampling.SamplePLI(pli_table.GetColumnPli(c), collector);
         }
 
-        Hypergraph<EdgeType> input =
-                collector.ToGraph(EdgeType::Filled(pli_table.GetColumnCount() * 2));
+        Hypergraph<EdgeType> input = collector.ToGraph(pli_table.GetColumnCount() * 2);
 
         VecEdgeCollector<EdgeType> results_collector;
 
         PLIValidator<EdgeType, VecEdgeCollector<EdgeType>, Sampler<Problem>, Problem> validator(
-                &pli_table, &results_collector, &problem, &sampling);
+                &pli_table, results_collector, &problem, &sampling);
 
         SearchMulti(&input, &validator);
 
-        for (auto const& fd : results_collector.results) {
+        for (auto const& fd : results_collector) {
             auto lhs_nodes = fd.GetLhs().GetNodes();
-            auto rhs_nodes = fd.GetRhs().GetNodes();
+            auto rhs_nodes = fd.GetRhs().Nodes();
             for (size_t rhs : rhs_nodes) {
                 raw_fds.emplace_back(lhs_nodes, rhs);
             }

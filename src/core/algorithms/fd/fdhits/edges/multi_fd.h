@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -16,15 +17,20 @@ private:
     DefaultEdge rhs_;
 
 public:
-    MultiFD(size_t num_columns) : lhs_(num_columns / 2), rhs_(num_columns / 2) {}
+    explicit MultiFD(size_t num_columns)
+        : lhs_(DefaultEdge::EmptyEdge(num_columns / 2)),
+          rhs_(DefaultEdge::EmptyEdge(num_columns / 2)) {
+        assert(num_columns % 2 == 0);
+    }
 
     MultiFD(DefaultEdge lhs, DefaultEdge rhs) : lhs_(std::move(lhs)), rhs_(std::move(rhs)) {}
 
-    static MultiFD Empty(size_t num_columns) {
+    static MultiFD EmptyEdge(size_t num_columns) {
         return MultiFD(num_columns);
     }
 
     static MultiFD Filled(size_t num_columns) {
+        assert(num_columns % 2 == 0);
         return MultiFD(DefaultEdge::Filled(num_columns / 2), DefaultEdge::Filled(num_columns / 2));
     }
 
@@ -69,8 +75,8 @@ public:
         return lhs_.Overlap(other.lhs_) + rhs_.Overlap(other.rhs_);
     }
 
-    bool Covers(MultiFD const& other) const {
-        return lhs_.Covers(other.lhs_) || rhs_.Implies(other.rhs_);
+    bool Hits(MultiFD const& other) const {
+        return lhs_.Hits(other.lhs_) || rhs_.Implies(other.rhs_);
     }
 
     bool Implies(MultiFD const& other) const {
@@ -97,31 +103,26 @@ public:
     }
 
     void RemoveAllInvalid(MultiFD const& other) {
-        for (size_t rhs_node : other.rhs_.GetNodes()) {
+        for (size_t rhs_node : other.rhs_.Nodes()) {
             lhs_.Remove(rhs_node);
         }
         if (other.rhs_.Count() > 0) {
             rhs_.Clear();
         } else {
-            for (size_t lhs_node : other.lhs_.GetNodes()) {
+            for (size_t lhs_node : other.lhs_.Nodes()) {
                 rhs_.Remove(lhs_node);
             }
         }
     }
 
-    void SetTo(MultiFD const& other) {
-        lhs_.SetTo(other.lhs_);
-        rhs_.SetTo(other.rhs_);
-    }
-
     std::vector<size_t> GetNodes() const {
         std::vector<size_t> nodes;
         nodes.reserve(Count());
-        for (size_t node : lhs_.GetNodes()) {
+        for (size_t node : lhs_.Nodes()) {
             nodes.push_back(node);
         }
         size_t offset = lhs_.Size();
-        for (size_t node : rhs_.GetNodes()) {
+        for (size_t node : rhs_.Nodes()) {
             nodes.push_back(node + offset);
         }
         return nodes;
@@ -156,7 +157,7 @@ public:
     }
 
     void SetRhs(DefaultEdge const& rhs) {
-        rhs_.SetTo(rhs);
+        rhs_ = rhs;
     }
 
     void IntersectRhs(DefaultEdge const& other) {
@@ -167,15 +168,12 @@ public:
         return rhs_.Count();
     }
 
-    bool operator==(MultiFD const& other) const {
-        return lhs_ == other.lhs_ && rhs_ == other.rhs_;
-    }
-
-    bool operator!=(MultiFD const& other) const {
-        return !(*this == other);
-    }
+    bool operator==(MultiFD const& other) const = default;
 
     bool operator<(MultiFD const& other) const {
+        size_t const count = Count();
+        size_t const other_count = other.Count();
+        if (count != other_count) return count < other_count;
         if (lhs_ != other.lhs_) return lhs_ < other.lhs_;
         return rhs_ < other.rhs_;
     }
