@@ -12,7 +12,7 @@ namespace algos::fd::fdhits {
 
 class DynamicEdgemarkStoreMulti {
 private:
-    Hypergraph<edges::MultiFD>* graph_;
+    Hypergraph<edges::MultiFD>& graph_;
     std::vector<Edgemark> vertex_hittings_;
     std::vector<std::vector<Edgemark>> critical_;
     Edgemark uncov_;
@@ -32,7 +32,7 @@ private:
                              Edgemark& uncov, size_t pos);
 
 public:
-    explicit DynamicEdgemarkStoreMulti(Hypergraph<edges::MultiFD>* graph);
+    explicit DynamicEdgemarkStoreMulti(Hypergraph<edges::MultiFD>& graph);
 
     std::vector<NodeType> const& GetNodes() const {
         return nodes_;
@@ -88,11 +88,11 @@ public:
     };
 
     UncoveredEdgesIterator UncoveredEdgesBegin() const {
-        return UncoveredEdgesIterator(graph_, uncov_.OnesBegin(), uncov_.OnesEnd());
+        return UncoveredEdgesIterator(&graph_, uncov_.OnesBegin(), uncov_.OnesEnd());
     }
 
     UncoveredEdgesIterator UncoveredEdgesEnd() const {
-        return UncoveredEdgesIterator(graph_, uncov_.OnesEnd(), uncov_.OnesEnd());
+        return UncoveredEdgesIterator(&graph_, uncov_.OnesEnd(), uncov_.OnesEnd());
     }
 
     bool AddLhs(size_t lhs);

@@ -9,17 +9,16 @@ namespace algos::fd::fdhits {
 template <typename E, typename S, typename F>
 class SamplingStrategyFilter : public ClusterFilter {
 private:
-    E const* candidate_;
-    S const* sampling_;
+    E const& candidate_;
+    S const& sampling_;
     F& filter_;
 
 public:
-    SamplingStrategyFilter(E const* candidate, S const* sampling, F& filter)
+    SamplingStrategyFilter(E const& candidate, S const& sampling, F& filter)
         : candidate_(candidate), sampling_(sampling), filter_(filter) {}
 
     bool Keep(Cluster const& cluster) const override {
-        return sampling_->GetViolatingPair(cluster, *candidate_).has_value() &&
-               filter_.Keep(cluster);
+        return sampling_.GetViolatingPair(cluster, candidate_).has_value() && filter_.Keep(cluster);
     }
 
     void SetRequestedLevel(bool active) override {
@@ -30,14 +29,14 @@ public:
 template <typename E, typename S, typename C>
 class SmallClusterCollector : public ClusterFilter {
 private:
-    S const* sampling_;
+    S const& sampling_;
     C& consumer_;
     uint64_t limit_;
     bool requested_level_;
     bool require_requested_level_;
 
 public:
-    SmallClusterCollector(S const* sampling, C& consumer, uint64_t limit,
+    SmallClusterCollector(S const& sampling, C& consumer, uint64_t limit,
                           bool require_requested_level)
         : sampling_(sampling),
           consumer_(consumer),
@@ -47,7 +46,7 @@ public:
 
     bool Keep(Cluster const& cluster) const override {
         if ((!require_requested_level_ || requested_level_) && S::GetPairCount(cluster) < limit_) {
-            sampling_->GetCrossProduct(cluster, consumer_);
+            sampling_.GetCrossProduct(cluster, consumer_);
             return false;
         }
         return cluster.size() > 1;

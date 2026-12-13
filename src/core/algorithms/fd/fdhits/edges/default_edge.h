@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <iterator>
 #include <ranges>
@@ -65,10 +66,8 @@ public:
     }
 
     bool IsImpliedBy(std::vector<DefaultEdge> const& others) const {
-        for (auto const& e : others) {
-            if (e.Implies(*this)) return true;
-        }
-        return false;
+        return std::ranges::any_of(others,
+                                   [this](DefaultEdge const& edge) { return edge.Implies(*this); });
     }
 
     void RemoveAll(DefaultEdge const& other) {

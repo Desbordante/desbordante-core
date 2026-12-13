@@ -7,6 +7,6 @@
 
 namespace algos::fd::fdhits {
 
-void SearchMulti(Hypergraph<edges::MultiFD>* graph, Validator<edges::MultiFD>* target);
+void SearchMulti(Hypergraph<edges::MultiFD>& graph, Validator<edges::MultiFD>& target);
 
 }  // namespace algos::fd::fdhits

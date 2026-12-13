@@ -78,10 +78,10 @@ void FDHits::ExecuteInternal() {
     if (mode_ == "per_target") {
         struct TargetFDCollector {
             size_t target{};
-            std::vector<std::pair<std::vector<size_t>, size_t>>* sink{};
+            std::vector<std::pair<std::vector<size_t>, size_t>>& sink;
 
             void Consume(edges::DefaultEdge const& lhs) {
-                sink->emplace_back(lhs.GetNodes(), target);
+                sink.emplace_back(lhs.GetNodes(), target);
             }
         };
 
@@ -89,8 +89,8 @@ void FDHits::ExecuteInternal() {
             using Problem = problems::FDProblem;
             using EdgeType = edges::DefaultEdge;
 
-            Problem problem(target, &pli_table);
-            Sampler<Problem> sampling(&problem, sampling_factor_, custom_random_opt_);
+            Problem problem(target, pli_table);
+            Sampler<Problem> sampling(problem, sampling_factor_, custom_random_opt_);
 
             EdgeHashCollector<EdgeType> collector;
             for (size_t c = 0; c < pli_table.GetColumnCount(); ++c) {
@@ -101,19 +101,19 @@ void FDHits::ExecuteInternal() {
 
             Hypergraph<EdgeType> input = collector.ToGraph(pli_table.GetColumnCount());
 
-            TargetFDCollector consumer{target, &raw_fds};
+            TargetFDCollector consumer{target, raw_fds};
 
             PLIValidator<EdgeType, TargetFDCollector, Sampler<Problem>, Problem> validator(
-                    &pli_table, consumer, &problem, &sampling);
+                    pli_table, consumer, problem, sampling);
 
-            SearchDE(&input, &validator, target);
+            SearchDE(input, validator, target);
         }
     } else {
         using Problem = problems::MultiFDProblem;
         using EdgeType = Problem::EdgeType;
-        Problem problem(&pli_table);
+        Problem problem(pli_table);
 
-        Sampler<Problem> sampling(&problem, sampling_factor_, custom_random_opt_);
+        Sampler<Problem> sampling(problem, sampling_factor_, custom_random_opt_);
 
         EdgeHashCollector<EdgeType> collector;
         for (size_t c = 0; c < pli_table.GetColumnCount(); ++c) {
@@ -125,9 +125,9 @@ void FDHits::ExecuteInternal() {
         VecEdgeCollector<EdgeType> results_collector;
 
         PLIValidator<EdgeType, VecEdgeCollector<EdgeType>, Sampler<Problem>, Problem> validator(
-                &pli_table, results_collector, &problem, &sampling);
+                pli_table, results_collector, problem, sampling);
 
-        SearchMulti(&input, &validator);
+        SearchMulti(input, validator);
 
         for (auto const& fd : results_collector) {
             auto lhs_nodes = fd.GetLhs().GetNodes();

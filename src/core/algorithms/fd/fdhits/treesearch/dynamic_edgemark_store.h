@@ -12,7 +12,7 @@ namespace algos::fd::fdhits {
 
 class DynamicEdgemarkStore {
 protected:
-    Hypergraph<edges::DefaultEdge>* graph_;
+    Hypergraph<edges::DefaultEdge>& graph_;
     std::vector<Edgemark> vertex_hittings_;
     std::vector<std::vector<Edgemark>> critical_;
     Edgemark uncov_;
@@ -27,7 +27,7 @@ protected:
 public:
     using EdgeType = edges::DefaultEdge;
 
-    explicit DynamicEdgemarkStore(Hypergraph<EdgeType>* graph);
+    explicit DynamicEdgemarkStore(Hypergraph<EdgeType>& graph);
 
     bool IsFullyCovered() const {
         return uncov_.IsEmpty();
@@ -83,11 +83,11 @@ public:
     };
 
     UncoveredEdgesIterator UncoveredEdgesBegin() const {
-        return UncoveredEdgesIterator(graph_, uncov_.OnesBegin(), uncov_.OnesEnd());
+        return UncoveredEdgesIterator(&graph_, uncov_.OnesBegin(), uncov_.OnesEnd());
     }
 
     UncoveredEdgesIterator UncoveredEdgesEnd() const {
-        return UncoveredEdgesIterator(graph_, uncov_.OnesEnd(), uncov_.OnesEnd());
+        return UncoveredEdgesIterator(&graph_, uncov_.OnesEnd(), uncov_.OnesEnd());
     }
 
     bool Add(size_t vertex);

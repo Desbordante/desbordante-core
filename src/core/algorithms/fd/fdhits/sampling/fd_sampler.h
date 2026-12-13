@@ -19,7 +19,7 @@ namespace algos::fd::fdhits {
 template <typename P>
 class Sampler {
 private:
-    P const* problem_;
+    P const& problem_;
     double sampling_factor_;
 
     class RandomGenerator {
@@ -53,7 +53,7 @@ private:
 public:
     using EdgeType = typename P::EdgeType;
 
-    Sampler(P const* problem, double sampling_factor, config::CustomRandomSeedType seed)
+    Sampler(P const& problem, double sampling_factor, config::CustomRandomSeedType seed)
         : problem_(problem), sampling_factor_(sampling_factor), rng_(seed) {}
 
     template <typename C>
@@ -87,7 +87,7 @@ public:
             RowIndex r2 = (r1 + offset) % cluster.size();
 
             // The edge collector deduplicates equal differences, including repeated pairs.
-            problem_->GetEdge(cluster[r1], cluster[r2], consumer);
+            problem_.GetEdge(cluster[r1], cluster[r2], consumer);
         }
     }
 
@@ -97,7 +97,7 @@ public:
 
         RowIndex r1 = cluster[0];
         for (size_t j = 1; j < cluster.size(); ++j) {
-            if (problem_->IsViolatingPair(r1, cluster[j], candidate)) {
+            if (problem_.IsViolatingPair(r1, cluster[j], candidate)) {
                 return std::make_pair(r1, cluster[j]);
             }
         }
@@ -113,7 +113,7 @@ public:
     void GetCrossProduct(Cluster const& cluster, C& consumer) const {
         for (size_t i = 0; i < cluster.size(); ++i) {
             for (size_t j = i + 1; j < cluster.size(); ++j) {
-                problem_->GetEdge(cluster[i], cluster[j], consumer);
+                problem_.GetEdge(cluster[i], cluster[j], consumer);
             }
         }
     }

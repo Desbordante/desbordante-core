@@ -19,13 +19,13 @@ template <typename E, typename Consumer, typename Sampling, typename Problem>
 class PLIValidator : public Validator<E> {
 private:
     Consumer& consumer_;
-    Sampling const* sampling_;
-    Problem const* problem_;
+    Sampling const& sampling_;
+    Problem const& problem_;
     PLICache<E, Sampling> cache_;
 
 public:
-    PLIValidator(PLITable const* table, Consumer& consumer, Problem const* problem,
-                 Sampling const* sampling)
+    PLIValidator(PLITable const& table, Consumer& consumer, Problem const& problem,
+                 Sampling const& sampling)
         : consumer_(consumer), sampling_(sampling), problem_(problem), cache_(table, sampling) {}
 
     std::pair<bool, std::optional<Hypergraph<E>>> Check(E const& s,
@@ -37,9 +37,9 @@ public:
         auto const& pli = cache_.GetPLI(columns, filter, cand);
 
         for (auto const& cluster : pli) {
-            if (auto pair = sampling_->GetViolatingPair(cluster, s)) {
+            if (auto pair = sampling_.GetViolatingPair(cluster, s)) {
                 auto [p1, p2] = pair.value();
-                problem_->GetEdge(p1, p2, set);
+                problem_.GetEdge(p1, p2, set);
                 break;
             }
         }
@@ -47,13 +47,13 @@ public:
         bool is_valid = std::ranges::all_of(set.Edges(), [&s](E const& e) { return s.Hits(e); });
 
         if (is_valid) {
-            if (problem_->IsValidResult(s)) {
+            if (problem_.IsValidResult(s)) {
                 consumer_.Consume(s);
             }
             return {false, set.ToGraph(s.Size())};
         }
 
-        sampling_->SamplePLI(pli, set);
+        sampling_.SamplePLI(pli, set);
         return {true, set.ToGraph(s.Size())};
     }
 

@@ -8,22 +8,22 @@ namespace algos::fd::fdhits::problems {
 
 class MultiFDProblem {
 private:
-    PLITable const* table_;
+    PLITable const& table_;
 
 public:
     using EdgeType = edges::MultiFD;
 
-    explicit MultiFDProblem(PLITable const* table) : table_(table) {}
+    explicit MultiFDProblem(PLITable const& table) : table_(table) {}
 
     template <typename C>
     void GetEdge(RowIndex r1, RowIndex r2, C& consumer) const {
-        size_t const num_columns = table_->GetColumnCount();
+        size_t const num_columns = table_.GetColumnCount();
 
         edges::DefaultEdge lhs = edges::DefaultEdge::EmptyEdge(num_columns);
         edges::DefaultEdge rhs = edges::DefaultEdge::EmptyEdge(num_columns);
 
         for (size_t col = 0; col < num_columns; ++col) {
-            if (table_->IsDifferentOnColumn(r1, r2, col)) {
+            if (table_.IsDifferentOnColumn(r1, r2, col)) {
                 lhs.Add(col);
             } else {
                 rhs.Add(col);
@@ -41,7 +41,7 @@ public:
 
     bool IsViolatingPair(RowIndex r1, RowIndex r2, EdgeType const& candidate) const {
         for (size_t node : candidate.GetRhs().Nodes()) {
-            if (table_->IsDifferentOnColumn(r1, r2, node)) return true;
+            if (table_.IsDifferentOnColumn(r1, r2, node)) return true;
         }
         return false;
     }

@@ -9,7 +9,7 @@
 
 namespace algos::fd::fdhits {
 
-void SearchDE(Hypergraph<edges::DefaultEdge>* graph, Validator<edges::DefaultEdge>* target,
+void SearchDE(Hypergraph<edges::DefaultEdge>& graph, Validator<edges::DefaultEdge>& target,
               std::size_t rhs);
 
 }  // namespace algos::fd::fdhits

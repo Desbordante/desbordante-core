@@ -115,19 +115,6 @@ public:
         }
     }
 
-    std::vector<size_t> GetNodes() const {
-        std::vector<size_t> nodes;
-        nodes.reserve(Count());
-        for (size_t node : lhs_.Nodes()) {
-            nodes.push_back(node);
-        }
-        size_t offset = lhs_.Size();
-        for (size_t node : rhs_.Nodes()) {
-            nodes.push_back(node + offset);
-        }
-        return nodes;
-    }
-
     std::string ToString() const {
         return lhs_.ToString() + " -> " + rhs_.ToString();
     }
@@ -138,10 +125,6 @@ public:
 
     DefaultEdge const& GetRhs() const {
         return rhs_;
-    }
-
-    std::vector<size_t> GetRhsNodes() const {
-        return rhs_.GetNodes();
     }
 
     void RemoveRhs(size_t node) {

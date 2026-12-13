@@ -4,10 +4,10 @@
 
 namespace algos::fd::fdhits {
 
-DynamicEdgemarkStore::DynamicEdgemarkStore(Hypergraph<EdgeType>* graph)
-    : graph_(graph), uncov_(Edgemark::Filled(graph->GetEdgeCount())) {
-    size_t const vc = graph->GetVertexCount();
-    size_t const ec = graph->GetEdgeCount();
+DynamicEdgemarkStore::DynamicEdgemarkStore(Hypergraph<EdgeType>& graph)
+    : graph_(graph), uncov_(Edgemark::Filled(graph.GetEdgeCount())) {
+    size_t const vc = graph.GetVertexCount();
+    size_t const ec = graph.GetEdgeCount();
 
     vertex_hittings_.reserve(vc);
     for (size_t i = 0; i < vc; ++i) {
@@ -31,7 +31,7 @@ DynamicEdgemarkStore::DynamicEdgemarkStore(Hypergraph<EdgeType>* graph)
 
 void DynamicEdgemarkStore::UpdateVertexHittings(size_t offset) {
     size_t idx = offset;
-    for (auto it = graph_->begin() + offset; it != graph_->end(); ++it, ++idx) {
+    for (auto it = graph_.begin() + offset; it != graph_.end(); ++it, ++idx) {
         for (size_t v : it->Nodes()) {
             assert(v < vertex_hittings_.size());
             vertex_hittings_[v].Set(idx);
@@ -98,31 +98,31 @@ void DynamicEdgemarkStore::Pop() {
 void DynamicEdgemarkStore::Extend(EdgeType const& s, Hypergraph<EdgeType>&& new_edges) {
     if (new_edges.GetEdgeCount() == 0) return;
 
-    size_t const previous_size = graph_->GetEdgeCount();
+    size_t const previous_size = graph_.GetEdgeCount();
 
     for (auto& e : new_edges) {
-        if (!graph_->Implies(e)) {
-            graph_->AddEdge(std::move(e));
+        if (!graph_.Implies(e)) {
+            graph_.AddEdge(std::move(e));
         }
     }
 
-    if (previous_size == graph_->GetEdgeCount()) return;
+    if (previous_size == graph_.GetEdgeCount()) return;
 
     for (auto& vh : vertex_hittings_) {
-        vh.Grow(graph_->GetEdgeCount());
+        vh.Grow(graph_.GetEdgeCount());
     }
     UpdateVertexHittings(previous_size);
 
-    uncov_.Grow(graph_->GetEdgeCount());
+    uncov_.Grow(graph_.GetEdgeCount());
 
     for (auto& crits : critical_) {
         for (auto& crit : crits) {
-            crit.Grow(graph_->GetEdgeCount());
+            crit.Grow(graph_.GetEdgeCount());
         }
     }
 
     size_t idx = previous_size;
-    for (auto it = graph_->begin() + previous_size; it != graph_->end(); ++it, ++idx) {
+    for (auto it = graph_.begin() + previous_size; it != graph_.end(); ++it, ++idx) {
         if (!s.Hits(*it)) {
             uncov_.Set(idx);
         } else {

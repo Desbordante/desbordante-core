@@ -10,21 +10,21 @@ namespace algos::fd::fdhits::problems {
 class FDProblem {
 private:
     size_t column_id_;
-    PLITable const* table_;
+    PLITable const& table_;
 
 public:
     using EdgeType = edges::DefaultEdge;
 
-    FDProblem(size_t column_id, PLITable const* table) : column_id_(column_id), table_(table) {}
+    FDProblem(size_t column_id, PLITable const& table) : column_id_(column_id), table_(table) {}
 
     template <typename C>
     void GetEdge(RowIndex r1, RowIndex r2, C& consumer) const {
-        if (!table_->IsDifferentOnColumn(r1, r2, column_id_)) return;
+        if (!table_.IsDifferentOnColumn(r1, r2, column_id_)) return;
 
-        size_t const num_columns = table_->GetColumnCount();
+        size_t const num_columns = table_.GetColumnCount();
         EdgeType edge = EdgeType::EmptyEdge(num_columns);
         for (size_t col = 0; col < num_columns; ++col) {
-            if (table_->IsDifferentOnColumn(r1, r2, col)) {
+            if (table_.IsDifferentOnColumn(r1, r2, col)) {
                 edge.Add(col);
             }
         }
@@ -36,7 +36,7 @@ public:
     }
 
     bool IsViolatingPair(RowIndex r1, RowIndex r2, EdgeType const&) const {
-        return table_->IsDifferentOnColumn(r1, r2, column_id_);
+        return table_.IsDifferentOnColumn(r1, r2, column_id_);
     }
 
     size_t GetColumnId() const {

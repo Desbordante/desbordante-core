@@ -42,7 +42,6 @@ public:
         while (!edges_.empty()) {
             sorted_edges.push_back(std::move(edges_.extract(edges_.begin()).value()));
         }
-        edges_.clear();
 
         std::ranges::sort(sorted_edges, [](E const& a, E const& b) { return a < b; });
 

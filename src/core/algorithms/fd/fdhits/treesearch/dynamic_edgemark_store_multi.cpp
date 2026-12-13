@@ -4,12 +4,12 @@
 
 namespace algos::fd::fdhits {
 
-DynamicEdgemarkStoreMulti::DynamicEdgemarkStoreMulti(Hypergraph<edges::MultiFD>* graph)
+DynamicEdgemarkStoreMulti::DynamicEdgemarkStoreMulti(Hypergraph<edges::MultiFD>& graph)
     : graph_(graph),
-      uncov_(Edgemark::Filled(graph->GetEdgeCount())),
-      current_vertex_hitting_(graph->GetEdgeCount()) {
-    size_t const vertex_count = graph->GetVertexCount();
-    size_t const edge_count = graph->GetEdgeCount();
+      uncov_(Edgemark::Filled(graph.GetEdgeCount())),
+      current_vertex_hitting_(graph.GetEdgeCount()) {
+    size_t const vertex_count = graph.GetVertexCount();
+    size_t const edge_count = graph.GetEdgeCount();
 
     critical_.reserve(vertex_count + 1);
     for (size_t i = 0; i <= vertex_count; ++i) {
@@ -71,11 +71,11 @@ void DynamicEdgemarkStoreMulti::CalcRhsHitting() {
 }
 
 void DynamicEdgemarkStoreMulti::CheckCriticalityForActiveRhs() {
-    auto rhs_nodes = GetCurrentCand().GetRhsNodes();
-
-    for (size_t rhs : rhs_nodes) {
+    auto& candidate = GetCurrentCandMut();
+    // Nodes() finds the next set bit strictly after the current index.
+    for (size_t rhs : candidate.GetRhs().Nodes()) {
         if (!CanAddRhs(rhs)) {
-            GetCurrentCandMut().RemoveRhs(rhs);
+            candidate.RemoveRhs(rhs);
         }
     }
 }
@@ -159,8 +159,8 @@ void DynamicEdgemarkStoreMulti::Pop() {
 }
 
 void DynamicEdgemarkStoreMulti::UpdateVertexHittings(size_t offset) {
-    for (size_t idx = offset; idx < graph_->GetEdgeCount(); ++idx) {
-        auto const& edge = graph_->GetEdge(idx);
+    for (size_t idx = offset; idx < graph_.GetEdgeCount(); ++idx) {
+        auto const& edge = graph_.GetEdge(idx);
         for (size_t v : edge.GetLhs().Nodes()) {
             vertex_hittings_[v].Set(idx);
         }
@@ -169,33 +169,33 @@ void DynamicEdgemarkStoreMulti::UpdateVertexHittings(size_t offset) {
 
 void DynamicEdgemarkStoreMulti::Extend(edges::MultiFD const& s,
                                        Hypergraph<edges::MultiFD>&& new_edges) {
-    size_t previous_size = graph_->GetEdgeCount();
+    size_t previous_size = graph_.GetEdgeCount();
 
     for (auto&& e : new_edges) {
-        if (!graph_->Implies(e)) {
-            graph_->AddEdge(std::move(e));
+        if (!graph_.Implies(e)) {
+            graph_.AddEdge(std::move(e));
         }
     }
 
-    if (previous_size == graph_->GetEdgeCount()) return;
+    if (previous_size == graph_.GetEdgeCount()) return;
 
     for (auto& vh : vertex_hittings_) {
-        vh.Grow(graph_->GetEdgeCount());
+        vh.Grow(graph_.GetEdgeCount());
     }
 
     UpdateVertexHittings(previous_size);
 
-    uncov_.Grow(graph_->GetEdgeCount());
-    current_vertex_hitting_.Grow(graph_->GetEdgeCount());
+    uncov_.Grow(graph_.GetEdgeCount());
+    current_vertex_hitting_.Grow(graph_.GetEdgeCount());
 
     for (auto& crits : critical_) {
         for (auto& crit : crits) {
-            crit.Grow(graph_->GetEdgeCount());
+            crit.Grow(graph_.GetEdgeCount());
         }
     }
 
-    for (size_t idx = previous_size; idx < graph_->GetEdgeCount(); ++idx) {
-        auto const& edge = graph_->GetEdge(idx);
+    for (size_t idx = previous_size; idx < graph_.GetEdgeCount(); ++idx) {
+        auto const& edge = graph_.GetEdge(idx);
 
         if (!s.Hits(edge)) {
             uncov_.Set(idx);
