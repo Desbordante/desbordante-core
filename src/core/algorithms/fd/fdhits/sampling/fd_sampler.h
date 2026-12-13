@@ -6,7 +6,6 @@
 #include <limits>
 #include <optional>
 #include <random>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -77,24 +76,6 @@ public:
 
         std::discrete_distribution<size_t> dist(weights.begin(), weights.end());
 
-        struct SampleKey {
-            size_t cluster_idx;
-            RowIndex r1, r2;
-
-            bool operator==(SampleKey const& other) const {
-                return cluster_idx == other.cluster_idx && r1 == other.r1 && r2 == other.r2;
-            }
-        };
-
-        struct SampleKeyHash {
-            size_t operator()(SampleKey const& k) const {
-                return k.cluster_idx ^ (k.r1 << 16) ^ (k.r2 << 8);
-            }
-        };
-
-        std::unordered_set<SampleKey, SampleKeyHash> samples;
-        samples.reserve(to_view);
-
         for (size_t i = 0; i < to_view; ++i) {
             size_t cluster_idx = dist(rng_);
             auto const& cluster = pli[cluster_idx];
@@ -105,12 +86,8 @@ public:
             RowIndex offset = std::uniform_int_distribution<RowIndex>(1, cluster.size() - 1)(rng_);
             RowIndex r2 = (r1 + offset) % cluster.size();
 
-            samples.insert({cluster_idx, r1, r2});
-        }
-
-        for (auto const& sample : samples) {
-            problem_->GetEdge(pli[sample.cluster_idx][sample.r1],
-                              pli[sample.cluster_idx][sample.r2], consumer);
+            // The edge collector deduplicates equal differences, including repeated pairs.
+            problem_->GetEdge(cluster[r1], cluster[r2], consumer);
         }
     }
 
