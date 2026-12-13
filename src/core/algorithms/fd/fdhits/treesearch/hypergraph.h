@@ -17,10 +17,6 @@ public:
         edges_.push_back(std::move(edge));
     }
 
-    void Reserve(size_t size) {
-        edges_.reserve(size);
-    }
-
     E const& GetEdge(size_t idx) const {
         return edges_.at(idx);
     }

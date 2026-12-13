@@ -100,7 +100,6 @@ void DynamicEdgemarkStore::Extend(EdgeType const& s, Hypergraph<EdgeType>&& new_
 
     size_t const previous_size = graph_->GetEdgeCount();
 
-    graph_->Reserve(previous_size + new_edges.GetEdgeCount());
     for (auto& e : new_edges) {
         if (!graph_->Implies(e)) {
             graph_->AddEdge(std::move(e));
