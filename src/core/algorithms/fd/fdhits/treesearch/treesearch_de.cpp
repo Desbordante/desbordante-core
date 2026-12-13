@@ -23,7 +23,8 @@ static void SearchRecursive(edges::DefaultEdge* s, DynamicEdgemarkStore* store,
     edges::DefaultEdge const* best_uncov = nullptr;
     size_t best_overlap = SIZE_MAX;
     for (auto it = store->UncoveredEdgesBegin(); it != store->UncoveredEdgesEnd(); ++it) {
-        size_t ov = it->Overlap(store->GetCurrentCand());
+        auto const ov = it->Overlap(store->GetCurrentCand());
+        if (ov == 0) return;
         if (!best_uncov || ov < best_overlap) {
             best_overlap = ov;
             best_uncov = &(*it);
