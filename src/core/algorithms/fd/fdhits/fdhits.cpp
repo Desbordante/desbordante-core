@@ -1,7 +1,6 @@
 #include "core/algorithms/fd/fdhits/fdhits.h"
 
 #include <algorithm>
-#include <memory>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -20,11 +19,11 @@
 #include "core/algorithms/fd/fdhits/treesearch/treesearch_multi.h"
 #include "core/algorithms/fd/fdhits/validator/pli_validator.h"
 #include "core/algorithms/fd/hycommon/preprocessor.h"
-#include "core/algorithms/fd/hycommon/util/pli_util.h"
 #include "core/config/custom_random_seed/option.h"
 #include "core/config/fdhits_mode/option.h"
 #include "core/config/names.h"
 #include "core/config/tabular_data/input_table/option.h"
+#include "core/model/table/create_stripped_partitions.h"
 #include "core/util/logger.h"
 
 namespace algos::fd::fdhits {
@@ -60,13 +59,13 @@ void FDHits::RegisterFDs(std::vector<std::pair<std::vector<size_t>, size_t>> con
 
 void FDHits::LoadDataInternal() {
     schema_ = RelationalSchema::CreateFrom(*input_table_);
-    auto [plis, records, mapping] = hy::Preprocess(*input_table_);
-    if (plis->empty()) {
+    auto plis = model::CreateStrippedPartitions(*input_table_);
+    if (plis.empty()) {
         throw std::runtime_error("Got an empty dataset: FD mining is meaningless.");
     }
-    og_mapping_ = std::move(mapping);
-    auto inverse = std::make_shared<hy::Columns>(hy::util::BuildInvertedPlis(*plis));
-    pli_table_.emplace(std::move(plis), std::move(inverse), std::move(records), schema_->GetName());
+    og_mapping_ = hy::util::SortAndGetMapping(plis);
+    auto inverse = hy::util::BuildInvertedPlis(plis);
+    pli_table_.emplace(std::move(plis), std::move(inverse), schema_->GetName());
 }
 
 void FDHits::ExecuteInternal() {

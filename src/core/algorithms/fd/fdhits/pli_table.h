@@ -12,9 +12,8 @@ namespace algos::fd::fdhits {
 
 class PLITable {
 private:
-    hy::PLIsPtr plis_;
-    std::shared_ptr<hy::Columns> inverse_;
-    hy::RowsPtr compressed_records_;
+    hy::PLIs plis_;
+    hy::Columns inverse_;
 
     RowIndex row_count_;
     Pli full_pli_;
@@ -25,15 +24,14 @@ private:
     static void SortPliBy(Pli& pli, std::vector<ClusterIndex> const& target);
 
 public:
-    PLITable(hy::PLIsPtr plis, std::shared_ptr<hy::Columns> inverse, hy::RowsPtr records,
-             std::optional<std::string> name = std::nullopt);
+    PLITable(hy::PLIs plis, hy::Columns inverse, std::optional<std::string> name = std::nullopt);
 
     std::optional<std::string> const& GetName() const {
         return name_;
     }
 
     std::size_t GetColumnCount() const {
-        return plis_->size();
+        return plis_.size();
     }
 
     RowIndex GetRowCount() const {
@@ -41,7 +39,7 @@ public:
     }
 
     Pli const& GetColumnPli(std::size_t column) const {
-        return plis_->at(column).GetIndex();
+        return plis_.at(column).GetIndex();
     }
 
     Pli const& GetFullPli() const {
@@ -49,7 +47,8 @@ public:
     }
 
     bool IsDifferentOnColumn(RowIndex r1, RowIndex r2, std::size_t column) const {
-        return (*inverse_)[column][r1] == 0 || (*inverse_)[column][r1] != (*inverse_)[column][r2];
+        auto const& ids = inverse_[column];
+        return ids[r1] == 0 || ids[r1] != ids[r2];
     }
 
     void SortPlisBy(std::size_t target);
@@ -58,11 +57,7 @@ public:
                    Pli& intersection) const;
 
     hy::Columns const& GetInverse() const {
-        return *inverse_;
-    }
-
-    hy::Rows const& GetCompressedRecords() const {
-        return *compressed_records_;
+        return inverse_;
     }
 };
 
