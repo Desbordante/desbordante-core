@@ -5,7 +5,8 @@
 // ~ Java.Random
 class CustomRandom {
 private:
-    long long seed_ = 12345;
+    // The LCG wraps before masking to 48 bits. Keep that arithmetic unsigned.
+    unsigned long long seed_ = 12345;
     long long addend_ = 0xBLL;
     long long multiplier_ = 0x5DEECE66DLL;
     long long mask_ = (1LL << 48) - 1;
@@ -31,7 +32,7 @@ public:
 
     long long Next(int bits) {
         seed_ = (seed_ * multiplier_ + addend_) & mask_;
-        return (int)(static_cast<unsigned long long>(seed_) >> (48 - bits));
+        return static_cast<int>(seed_ >> (48 - bits));
     }
 
     long long NextLL() {
