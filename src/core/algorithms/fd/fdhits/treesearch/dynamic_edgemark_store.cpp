@@ -126,21 +126,14 @@ void DynamicEdgemarkStore::Extend(EdgeType const& s, Hypergraph<EdgeType>&& new_
         if (!s.Hits(*it)) {
             uncov_.Set(idx);
         } else {
+            // Only prefixes with exactly one hit can use this edge as a witness.
             std::optional<size_t> first;
-            std::optional<size_t> end_node;
-
             for (size_t i = 0; i < nodes_.size(); ++i) {
-                if (node_type::IsLHS(nodes_[i]) && it->Contains(node_type::GetLHS(nodes_[i]))) {
-                    if (!first.has_value()) first = i;
-                    end_node = i + 1;
+                if (it->Contains(node_type::GetLHS(nodes_[i]))) {
+                    if (first) break;
+                    first = i;
                 }
-            }
-
-            if (first.has_value()) {
-                size_t end_val = end_node.value_or(nodes_.size());
-                for (size_t i = first.value(); i < end_val; ++i) {
-                    critical_[i + 1][first.value()].Set(idx);
-                }
+                if (first) critical_[i + 1][*first].Set(idx);
             }
         }
     }
