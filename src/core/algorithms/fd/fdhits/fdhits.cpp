@@ -106,7 +106,7 @@ void FDHits::ExecuteInternal() {
             PLIValidator<EdgeType, TargetFDCollector, Sampler<Problem>, Problem> validator(
                     &pli_table, consumer, &problem, &sampling);
 
-            SearchDE(&input, &validator);
+            SearchDE(&input, &validator, target);
         }
     } else {
         using Problem = problems::MultiFDProblem;

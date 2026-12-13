@@ -51,8 +51,11 @@ static void SearchRecursive(edges::DefaultEdge* s, DynamicEdgemarkStore* store,
     store->GetCurrentCandMut().AddAll(c);
 }
 
-void SearchDE(Hypergraph<edges::DefaultEdge>* graph, Validator<edges::DefaultEdge>* target) {
+void SearchDE(Hypergraph<edges::DefaultEdge>* graph, Validator<edges::DefaultEdge>* target,
+              std::size_t rhs) {
     DynamicEdgemarkStore store(graph);
+    // Every edge contains the RHS, but selecting it would only yield a trivial FD.
+    store.GetCurrentCandMut().Remove(rhs);
 
     edges::DefaultEdge s = edges::DefaultEdge::EmptyEdge(graph->GetVertexCount());
 
