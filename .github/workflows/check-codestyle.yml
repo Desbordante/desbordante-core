@@ -67,13 +67,22 @@ jobs:
         with:
           clang_tidy_version: '21'
           apt_packages: python3-dev,libboost1.88-all-dev,clang-21,llvm-21-dev,libclang-21-dev
-          cmake_command: >-
-            cmake --preset compilecommands -G "Unix Makefiles"
-            -DCMAKE_CXX_COMPILER=clang++-21
-            -DLLVM_DIR=/usr/lib/llvm-21/lib/cmake/llvm
-            -DClang_DIR=/usr/lib/llvm-21/lib/cmake/clang
+          cmake_command: |
+            set -eu
+            cmake --preset compilecommands -G "Unix Makefiles" \
+              -DCMAKE_CXX_COMPILER=clang++-21 \
+              -DLLVM_DIR=/usr/lib/llvm-21/lib/cmake/llvm \
+              -DClang_DIR=/usr/lib/llvm-21/lib/cmake/clang
+            cmake --build build/compilecommands --target Desbordante.tidyexts --parallel 2
+            plugin=build/compilecommands/src/dev/tidyexts/libDesbordante.tidyexts.so
+            checks=$(clang-tidy-21 --load="$plugin" --config-file=.clang-tidy --list-checks)
+            if ! printf '%s\n' "$checks" | grep -Eq '^ *desbordante\.MakeAuto$'; then
+              echo 'tidyexts checks were not registered' >&2
+              exit 1
+            fi
           build_dir: build/compilecommands
           config_file: '.clang-tidy'
+          extra_arguments: --load=build/compilecommands/src/dev/tidyexts/libDesbordante.tidyexts.so
           include: "*.c,*.cc,*.cpp,*.cxx"
           split_workflow: true
 
