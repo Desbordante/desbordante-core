@@ -59,6 +59,14 @@ def configure_dataframe_print():
     pandas.set_option('display.max_colwidth', None)
 
 
+def number_metric(a, b):
+    return abs(a - b)
+
+
+def string_metric(a, b):
+    return levenshtein_distance(str(a), str(b))
+
+
 def get_squashed_sorted_filtered_clusters(dataset: pandas.DataFrame, lhs_indices, rhs_index):
     def count_key(rhs_count_pair):
         rhs, count = rhs_count_pair
@@ -74,48 +82,34 @@ def get_squashed_sorted_filtered_clusters(dataset: pandas.DataFrame, lhs_indices
 
     highlights = fd_verifier.get_highlights()
 
+    metric = number_metric if pandas.api.types.is_numeric_dtype(dataset.iloc[:, rhs_index]) \
+        else string_metric
     squashed_clusters = []
-    for current_highlight in highlights:
-        if current_highlight.most_frequent_rhs_value_proportion <= 1.0 - RATIO:
+    for highlight in highlights:
+        if highlight.most_frequent_rhs_value_proportion <= 1.0 - RATIO:
             continue
 
-        cluster_row_indices = current_highlight.cluster
+        cluster_row_indices = highlight.cluster
 
-        rhs_values = [str(dataset.iat[row_index, rhs_index]) for row_index in cluster_row_indices]
+        rhs_values = [dataset.iat[row_index, rhs_index] for row_index in cluster_row_indices]
         rhs_counts = Counter(rhs_values)
 
         sorted_rhs_counts = sorted(rhs_counts.items(), key=count_key)
 
-        lhs_values = tuple(dataset.iloc[cluster_row_indices[0], lhs_indices])
-        metric = number_metric if pandas.api.types.is_numeric_dtype(dataset.iloc[:, rhs_index]) \
-            else string_metric
-        filtered_cluster = filter_radius(lhs_values, sorted_rhs_counts, metric)
+        most_common_value, _ = sorted_rhs_counts[0]
+        
+        def is_value_close(value_count_pair):
+            value, _ = value_count_pair
+            return metric(most_common_value, value) < RADIUS
+                
+        close_value_pairs = list(filter(is_value_close, islice(sorted_rhs_counts, 1, None)))
+        if not close_value_pairs:
+            continue
 
-        if filtered_cluster:
-            squashed_clusters.append(filtered_cluster)
+        lhs_values = tuple(dataset.iloc[cluster_row_indices[0], lhs_indices])
+        squashed_clusters.append((lhs_values, [sorted_rhs_counts[0]] + close_value_pairs))
 
     return squashed_clusters
-
-
-def number_metric(a, b):
-    return abs(a - b)
-
-
-def string_metric(a, b):
-    return levenshtein_distance(str(a), str(b))
-
-
-def filter_radius(lhs_values, sorted_rhs_counts, metric):
-    def is_value_close(value_count_pair):
-        value, _ = value_count_pair
-        return metric(most_common_value, value) < RADIUS
-
-    most_common_value, _ = sorted_rhs_counts[0]
-    close_value_pairs = list(filter(is_value_close, islice(sorted_rhs_counts, 1, None)))
-    if close_value_pairs:
-        return (lhs_values, [sorted_rhs_counts[0]] + close_value_pairs)
-    
-    return tuple()
 
 
 def get_result_set(df, algo_type, algo_config):
