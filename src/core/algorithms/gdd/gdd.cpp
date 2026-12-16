@@ -2,28 +2,26 @@
 
 #include <unordered_map>
 
-#include <boost/graph/vf2_sub_graph_iso.hpp>
-
 #include "core/algorithms/gdd/gdd_graph_description.h"
 #include "core/util/levenshtein_distance.h"
 #include "graph_matcher/wcoj_graph_matcher.h"
 
-namespace model {
+namespace algos::gdd::detail {
 
-namespace gdd::detail {
-
-bool IsSubgraph(GraphTypes::Graph const& query, GraphTypes::Graph const& graph) {
-    algos::WcojGraphMatcher matcher(graph, [](auto) { return false; });
-    return !matcher.Run(query, algos::MatchSemantics::kIsomorphism);
+bool IsSubgraph(Graph const& query, Graph const& graph) {
+    WcojGraphMatcher matcher(graph, [](auto) { return false; });
+    return !matcher.Run(query, MatchSemantics::kIsomorphism);
 }
 
-}  // namespace gdd::detail
+}  // namespace algos::gdd::detail
+
+namespace algos::gdd {
 
 namespace {
 
-bool CompareDistance(double dist, gdd::detail::CmpOp op, double threshold) {
+bool CompareDistance(double dist, detail::CmpOp op, double threshold) {
     constexpr double eps = std::numeric_limits<double>::epsilon();
-    using gdd::detail::CmpOp;
+    using detail::CmpOp;
 
     switch (op) {
         case CmpOp::kLe:
@@ -43,7 +41,7 @@ bool CompareDistance(double dist, gdd::detail::CmpOp op, double threshold) {
     }
 }
 
-double TryParseNumber(gdd::detail::ConstValue const& val) {
+double TryParseNumber(detail::ConstValue const& val) {
     if (std::holds_alternative<std::int64_t>(val)) {
         return std::get<std::int64_t>(val);
     }
@@ -55,13 +53,13 @@ double TryParseNumber(gdd::detail::ConstValue const& val) {
     return std::stod(s);
 }
 
-double CalculateDistance(gdd::detail::ConstValue const& lhs, gdd::detail::ConstValue const& rhs,
-                         gdd::detail::DistanceMetric metric_kind) {
+double CalculateDistance(detail::ConstValue const& lhs, detail::ConstValue const& rhs,
+                         detail::DistanceMetric metric_kind) {
     switch (metric_kind) {
-        case gdd::detail::DistanceMetric::kAbsDiff:
+        case detail::DistanceMetric::kAbsDiff:
             return std::abs(TryParseNumber(lhs) - TryParseNumber(rhs));
 
-        case gdd::detail::DistanceMetric::kEditDistance:
+        case detail::DistanceMetric::kEditDistance:
             if (!std::holds_alternative<std::string>(lhs)) {
                 throw std::logic_error("Expected string in LHS for edit distance metric");
             }
@@ -78,7 +76,7 @@ double CalculateDistance(gdd::detail::ConstValue const& lhs, gdd::detail::ConstV
 
 }  // namespace
 
-std::size_t Gdd::ExtractVertexIdFromConst(gdd::detail::ConstValue const& cv) {
+std::size_t Gdd::ExtractVertexIdFromConst(detail::ConstValue const& cv) {
     if (std::holds_alternative<std::int64_t>(cv)) {
         if (auto const id = std::get<std::int64_t>(cv); id >= 0) {
             return static_cast<std::size_t>(id);
@@ -88,14 +86,14 @@ std::size_t Gdd::ExtractVertexIdFromConst(gdd::detail::ConstValue const& cv) {
     throw std::logic_error("Invalid vertex id (unsuitable type)");
 }
 
-std::optional<Gdd::Vertex> Gdd::FindPatternVertexById(std::size_t id) const {
+std::optional<Vertex> Gdd::FindPatternVertexById(std::size_t id) const {
     auto const& verts = boost::make_iterator_range(boost::vertices(pattern_));
     auto const it =
             std::ranges::find_if(verts, [this, id](Vertex v) { return pattern_[v].id == id; });
     return it == verts.end() ? std::nullopt : std::optional{*it};
 }
 
-std::optional<Gdd::Vertex> Gdd::ResolveGraphVertex(Mapping const& pg_map, std::size_t pv_id) const {
+std::optional<Vertex> Gdd::ResolveGraphVertex(Mapping const& pg_map, std::size_t pv_id) const {
     if (auto const pv = FindPatternVertexById(pv_id); pv) {
         auto const gv_it = pg_map.find(*pv);
         if (gv_it == pg_map.end()) {
@@ -108,8 +106,8 @@ std::optional<Gdd::Vertex> Gdd::ResolveGraphVertex(Mapping const& pg_map, std::s
 }
 
 std::optional<std::pair<std::size_t, std::string_view>> Gdd::TokenAsRelation(
-        gdd::detail::DistanceOperand const& operand) {
-    using namespace gdd::detail;
+        detail::DistanceOperand const& operand) {
+    using namespace detail;
 
     if (!std::holds_alternative<GddToken>(operand)) {
         return std::nullopt;
@@ -123,21 +121,21 @@ std::optional<std::pair<std::size_t, std::string_view>> Gdd::TokenAsRelation(
                                                     std::get<RelTag>(field).name};
 }
 
-std::unordered_set<Gdd::Vertex> Gdd::CollectRelationTargets(Graph const& g, Vertex gv,
-                                                            std::string_view rel_label) {
+std::unordered_set<Vertex> Gdd::CollectRelationTargets(Graph const& g, Vertex gv,
+                                                       std::string_view rel_label) {
     std::unordered_set<Vertex> targets;
 
     for (auto [edge_it, eend] = boost::out_edges(gv, g); edge_it != eend; ++edge_it) {
-        if (std::string const& lab = g[*edge_it].label; gdd::LabelsMatch(lab, rel_label)) {
+        if (std::string const& lab = g[*edge_it].label; LabelsMatch(lab, rel_label)) {
             targets.insert(boost::target(*edge_it, g));
         }
     }
     return targets;
 }
 
-std::optional<gdd::detail::ConstValue> Gdd::ResolveScalar(
-        Graph const& g, Mapping const& pg_map, gdd::detail::DistanceOperand const& op) const {
-    using namespace gdd::detail;
+std::optional<detail::ConstValue> Gdd::ResolveScalar(Graph const& g, Mapping const& pg_map,
+                                                     detail::DistanceOperand const& op) const {
+    using namespace detail;
 
     if (std::holds_alternative<ConstValue>(op)) {
         return std::get<ConstValue>(op);
@@ -170,8 +168,8 @@ std::optional<gdd::detail::ConstValue> Gdd::ResolveScalar(
 
 bool Gdd::SatisfiesRelationConstraint(Graph const& g, Mapping const& pg_map,
                                       std::pair<std::size_t, std::string_view> const& lhs_rel,
-                                      gdd::detail::DistanceOperand const& rhs) const {
-    using namespace gdd::detail;
+                                      detail::DistanceOperand const& rhs) const {
+    using namespace detail;
 
     auto const& [lhs_pid, lhs_relname] = lhs_rel;
     auto const gv_lhs_opt = ResolveGraphVertex(pg_map, lhs_pid);
@@ -193,7 +191,7 @@ bool Gdd::SatisfiesRelationConstraint(Graph const& g, Mapping const& pg_map,
     // 2. both nodes have edge with same label that ends at the same node
     if (auto const rhs_rel = TokenAsRelation(rhs)) {
         auto const& [rhs_pid, rhs_relname] = *rhs_rel;
-        if (!gdd::LabelsMatch(lhs_relname, rhs_relname)) {
+        if (!LabelsMatch(lhs_relname, rhs_relname)) {
             return false;
         }
 
@@ -212,7 +210,7 @@ bool Gdd::SatisfiesRelationConstraint(Graph const& g, Mapping const& pg_map,
 }
 
 bool Gdd::SatisfiesAttributeConstraint(Graph const& g, Mapping const& pg_map,
-                                       gdd::detail::DistanceConstraint const& constraint) const {
+                                       detail::DistanceConstraint const& constraint) const {
     auto const lhs_scalar = ResolveScalar(g, pg_map, constraint.lhs);
     auto const rhs_scalar = ResolveScalar(g, pg_map, constraint.rhs);
 
@@ -225,16 +223,15 @@ bool Gdd::SatisfiesAttributeConstraint(Graph const& g, Mapping const& pg_map,
 }
 
 bool Gdd::SatisfiesConstraint(Graph const& g, Mapping const& pg_map,
-                              gdd::detail::DistanceConstraint const& constraint) const {
+                              detail::DistanceConstraint const& constraint) const {
     if (auto const lhs_rel = TokenAsRelation(constraint.lhs)) {
         return SatisfiesRelationConstraint(g, pg_map, *lhs_rel, constraint.rhs);
     }
     return SatisfiesAttributeConstraint(g, pg_map, constraint);
 }
 
-GddCounterexample BuildCounterexample(gdd::GraphTypes::Graph const& pattern,
-                                      gdd::GraphTypes::Graph const& graph,
-                                      gdd::GraphTypes::Mapping const& mapping) {
+GddCounterexample BuildCounterexample(Graph const& pattern, Graph const& graph,
+                                      Mapping const& mapping) {
     GddCounterexample ce{};
     ce.match.reserve(mapping.size());
 
@@ -252,4 +249,4 @@ GddCounterexample BuildCounterexample(gdd::GraphTypes::Graph const& pattern,
     return ce;
 }
 
-}  // namespace model
+}  // namespace algos::gdd

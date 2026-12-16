@@ -28,8 +28,8 @@ void WriteGfd(std::filesystem::path const& path, model::Gfd const& result);
 
 namespace gdd {
 
-model::gdd::GraphTypes::Graph ReadGraph(std::istream& stream);
-model::gdd::GraphTypes::Graph ReadGraph(std::filesystem::path const& path);
+algos::gdd::Graph ReadGraph(std::istream& stream);
+algos::gdd::Graph ReadGraph(std::filesystem::path const& path);
 
 }  // namespace gdd
 

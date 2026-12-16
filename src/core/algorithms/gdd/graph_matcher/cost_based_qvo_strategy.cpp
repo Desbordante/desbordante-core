@@ -2,7 +2,7 @@
 
 #include "qvo_strategies.h"
 
-namespace algos {
+namespace algos::gdd {
 
 void CostBasedQvoStrategy::ComputeAvgListSizes() {
     struct Acc {
@@ -141,7 +141,7 @@ double CostBasedQvoStrategy::StepCost(Vertex next, std::size_t level,
     return cost;
 }
 
-std::vector<CostBasedQvoStrategy::Vertex> CostBasedQvoStrategy::OrderExhaustive() const {
+std::vector<Vertex> CostBasedQvoStrategy::OrderExhaustive() const {
     std::vector<Vertex> pattern_vertices(boost::vertices(pattern_).first,
                                          boost::vertices(pattern_).second);
     std::ranges::sort(pattern_vertices, pattern_vertices_comparator_);
@@ -189,7 +189,7 @@ std::vector<CostBasedQvoStrategy::Vertex> CostBasedQvoStrategy::OrderExhaustive(
     return best;
 }
 
-std::vector<CostBasedQvoStrategy::Vertex> CostBasedQvoStrategy::OrderGreedy() const {
+std::vector<Vertex> CostBasedQvoStrategy::OrderGreedy() const {
     std::vector<Vertex> const pattern_vertices(boost::vertices(pattern_).first,
                                                boost::vertices(pattern_).second);
     if (pattern_vertices.empty()) {
@@ -258,4 +258,4 @@ std::vector<CostBasedQvoStrategy::Vertex> CostBasedQvoStrategy::OrderGreedy() co
     return order;
 }
 
-}  // namespace algos
+}  // namespace algos::gdd

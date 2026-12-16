@@ -59,7 +59,7 @@ std::unordered_map<std::type_index, ConvFunction> const kConverters{
         kNormalConvPair<config::ErrorType>,
         kNormalConvPair<config::IndicesType>,
         kNormalConvPair<model::DDString>,
-        kNormalConvPair<model::Gdd>,
+        kNormalConvPair<algos::gdd::Gdd>,
         kNormalConvPair<algos::cfd::RawCFD>,
         kNormalConvPair<std::shared_ptr<pac::model::IDomain>>,
         kNormalConvPair<config::CustomMetricOptionType>,

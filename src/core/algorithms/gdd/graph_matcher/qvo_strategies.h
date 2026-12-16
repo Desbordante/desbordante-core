@@ -9,18 +9,17 @@
 
 #include "core/algorithms/gdd/gdd_graph_description.h"
 
-namespace algos {
+namespace algos::gdd {
 
 template <typename T>
 concept QvoStrategy = requires(T strategy) {
-    requires std::constructible_from<T, model::gdd::GraphTypes::Graph const& /*graph*/,
-                                     model::gdd::GraphTypes::Graph const& /*pattern*/,
-                                     model::gdd::GraphTypes::Domain const&> /*domain*/;
+    requires std::constructible_from<T, Graph const& /*graph*/, Graph const& /*pattern*/,
+                                     Domain const&> /*domain*/;
 
-    { strategy.Order() } -> std::convertible_to<std::vector<model::gdd::GraphTypes::Vertex>>;
+    { strategy.Order() } -> std::convertible_to<std::vector<Vertex>>;
 };
 
-class BfsQvoStrategy : private model::gdd::GraphTypes {
+class BfsQvoStrategy {
 private:
     Graph const& pattern_;
     Domain const& domain_;
@@ -45,7 +44,7 @@ public:
     std::vector<Vertex> Order();
 };
 
-class CostBasedQvoStrategy : private model::gdd::GraphTypes {
+class CostBasedQvoStrategy {
 private:
     enum class Direction : std::uint8_t { kIn, kOut };
 
@@ -102,4 +101,4 @@ public:
     }
 };
 
-}  // namespace algos
+}  // namespace algos::gdd

@@ -1,6 +1,6 @@
 #include "qvo_strategies.h"
 
-namespace algos {
+namespace algos::gdd {
 
 std::size_t BfsQvoStrategy::GetDomainSize(Vertex pattern_vertex) const {
     auto const it = domain_.find(pattern_vertex);
@@ -32,7 +32,7 @@ bool BfsQvoStrategy::IsBetterRoot(Vertex lhs, Vertex rhs) const {
     return pattern_[lhs].id < pattern_[rhs].id;
 }
 
-BfsQvoStrategy::Vertex BfsQvoStrategy::ChooseNextRoot() const {
+Vertex BfsQvoStrategy::ChooseNextRoot() const {
     bool found = false;
     Vertex best{};
 
@@ -80,7 +80,7 @@ void BfsQvoStrategy::VisitNext() {
     EnqueueUndirectedNeighbors(current);
 }
 
-std::vector<BfsQvoStrategy::Vertex> BfsQvoStrategy::Order() {
+std::vector<Vertex> BfsQvoStrategy::Order() {
     qvo_.clear();
     visited_.clear();
     queued_.clear();
@@ -100,4 +100,4 @@ std::vector<BfsQvoStrategy::Vertex> BfsQvoStrategy::Order() {
     return qvo_;
 }
 
-}  // namespace algos
+}  // namespace algos::gdd

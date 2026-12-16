@@ -9,12 +9,16 @@
 
 namespace parser::graph_parser::gdd {
 
-using model::gdd::GraphTypes;
+using algos::gdd::EdgeProperties;
+using algos::gdd::Graph;
+using algos::gdd::Vertex;
+using algos::gdd::VertexProperties;
 
 namespace {
 
-using AMap = boost::property_map<GraphTypes::Graph, std::unordered_map<std::string, std::string>
-                                                            model::gdd::VertexProperties::*>::type;
+using AMap =
+        boost::property_map<Graph,
+                            std::unordered_map<std::string, std::string> VertexProperties::*>::type;
 
 struct NewAttr {
     using Ptr = boost::shared_ptr<boost::dynamic_property_map>;
@@ -33,9 +37,9 @@ public:
     explicit NewAttr(AMap a) : attrs(a) {}
 
     Ptr operator()(std::string const& name, boost::any const& descr, boost::any const&) const {
-        if (typeid(GraphTypes::Vertex) == descr.type()) {
-            return MakeDyn(boost::make_function_property_map<GraphTypes::Vertex>(
-                    [this, name](GraphTypes::Vertex v) -> std::string& { return attrs[v][name]; }));
+        if (typeid(Vertex) == descr.type()) {
+            return MakeDyn(boost::make_function_property_map<Vertex>(
+                    [this, name](Vertex v) -> std::string& { return attrs[v][name]; }));
         }
         return Ptr();
     }
@@ -43,17 +47,17 @@ public:
 
 }  // namespace
 
-GraphTypes::Graph ReadGraph(std::istream& stream) {
-    GraphTypes::Graph result;
+Graph ReadGraph(std::istream& stream) {
+    Graph result;
 
-    std::unordered_map<GraphTypes::Vertex, std::string> node_ids;
+    std::unordered_map<Vertex, std::string> node_ids;
     auto const node_id_pm = boost::make_assoc_property_map(node_ids);
 
-    NewAttr const newattr(boost::get(&model::gdd::VertexProperties::attributes, result));
+    NewAttr const newattr(boost::get(&VertexProperties::attributes, result));
     boost::dynamic_properties dp(newattr);
 
     dp.property("node_id", node_id_pm);
-    dp.property("label", boost::get(&model::gdd::EdgeProperties::label, result));
+    dp.property("label", boost::get(&EdgeProperties::label, result));
 
     boost::read_graphviz(stream, result, dp, "node_id");
 
@@ -81,7 +85,7 @@ GraphTypes::Graph ReadGraph(std::istream& stream) {
     return result;
 }
 
-GraphTypes::Graph ReadGraph(std::filesystem::path const& path) {
+Graph ReadGraph(std::filesystem::path const& path) {
     std::ifstream f(path);
     return ReadGraph(f);
 }

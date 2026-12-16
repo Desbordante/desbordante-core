@@ -17,7 +17,8 @@
 #include "core/config/thread_number/type.h"
 #include "test_gdd_utils.h"
 
-using model::Gdd;
+using algos::gdd::Gdd;
+using algos::gdd::GddCounterexample;
 
 using tests::gdd::utils::AttrAttr;
 using tests::gdd::utils::AttrConst;
@@ -75,8 +76,8 @@ std::vector<ValidatorCase> GetValidatorCases() {
 
                 Gdd const gdd(pattern, Gdd::Phi{},
                               Gdd::Phi{AttrAttr(1, "name", 2, "name",
-                                                model::gdd::detail::DistanceMetric::kEditDistance,
-                                                model::gdd::detail::CmpOp::kEq, 0.0)});
+                                                algos::gdd::detail::DistanceMetric::kEditDistance,
+                                                algos::gdd::detail::CmpOp::kEq, 0.0)});
 
                 return ValidatorCase{
                         .case_name = "HomomorphicMatchSameTargetForDifferentPatternVertices",
@@ -104,8 +105,8 @@ std::vector<ValidatorCase> GetValidatorCases() {
 
                 Gdd const gdd(pattern, Gdd::Phi{},
                               Gdd::Phi{AttrAttr(2, "name", 3, "name",
-                                                model::gdd::detail::DistanceMetric::kEditDistance,
-                                                model::gdd::detail::CmpOp::kGt, 0.0)});
+                                                algos::gdd::detail::DistanceMetric::kEditDistance,
+                                                algos::gdd::detail::CmpOp::kGt, 0.0)});
 
                 return ValidatorCase{
                         .case_name = "RootWithTwoSuccChildrenOneComponentSatisfiesAnotherViolates",
@@ -205,7 +206,7 @@ class GddValidatorCasesTest : public ::testing::TestWithParam<ValidatorCase> {
 protected:
     struct ValidatorOutput {
         std::vector<Gdd> valid_gdds;
-        std::vector<model::GddCounterexample> counterexamples;
+        std::vector<GddCounterexample> counterexamples;
         std::vector<std::size_t> matches_count;
     };
 
@@ -240,8 +241,8 @@ protected:
         };
     }
 
-    static void ExpectCounterexamplesEqual(std::vector<model::GddCounterexample> const& actual,
-                                           std::vector<model::GddCounterexample> const& expected) {
+    static void ExpectCounterexamplesEqual(std::vector<GddCounterexample> const& actual,
+                                           std::vector<GddCounterexample> const& expected) {
         ASSERT_EQ(actual.size(), expected.size());
         for (std::size_t ce_index = 0; ce_index < actual.size(); ++ce_index) {
             SCOPED_TRACE(ce_index);
@@ -340,7 +341,7 @@ TYPED_TEST_P(GddValidatorCasesTest, ParallelWorkerExceptionLeavesResultsEmpty) {
     auto const pattern = tests::gdd::utils::MakeSingleVertexPattern(0, "A");
     Gdd const valid_gdd(pattern, Gdd::Phi{}, Gdd::Phi{});
     auto const invalid_constraint = tests::gdd::utils::RelConst(
-            0, "knows", model::gdd::detail::ConstValue{std::string{"not-an-id"}});
+            0, "knows", algos::gdd::detail::ConstValue{std::string{"not-an-id"}});
     Gdd const throwing_gdd(pattern, Gdd::Phi{invalid_constraint}, Gdd::Phi{});
     std::vector const gdds{valid_gdd, throwing_gdd};
     auto const graph_path = TestFixture::WriteTempDotFile(

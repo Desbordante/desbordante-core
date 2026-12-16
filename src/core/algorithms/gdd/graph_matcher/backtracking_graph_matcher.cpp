@@ -4,7 +4,7 @@
 
 #include <boost/range/iterator_range.hpp>
 
-namespace algos::detail {
+namespace algos::gdd::detail {
 
 bool BacktrackingCore::GraphHasCompatibleEdge(Graph const& graph, Vertex graph_src,
                                               Vertex graph_dst,
@@ -14,7 +14,7 @@ bool BacktrackingCore::GraphHasCompatibleEdge(Graph const& graph, Vertex graph_s
             continue;
         }
 
-        if (model::gdd::LabelsMatch(pattern_edge_label, graph[graph_edge].label)) {
+        if (LabelsMatch(pattern_edge_label, graph[graph_edge].label)) {
             return true;
         }
     }
@@ -22,8 +22,8 @@ bool BacktrackingCore::GraphHasCompatibleEdge(Graph const& graph, Vertex graph_s
     return false;
 }
 
-bool BacktrackingCore::AllPatternEdgesArePreserved(Graph const& graph, Graph const& pattern,
-                                                   Vertex pattern_src, Vertex pattern_dst,
+bool BacktrackingCore::AllPatternEdgesArePreserved(Graph const& pattern, Vertex pattern_src,
+                                                   Vertex pattern_dst, Graph const& graph,
                                                    Vertex graph_src, Vertex graph_dst) {
     for (auto const pattern_edge :
          boost::make_iterator_range(boost::out_edges(pattern_src, pattern))) {
@@ -42,6 +42,7 @@ bool BacktrackingCore::AllPatternEdgesArePreserved(Graph const& graph, Graph con
 bool BacktrackingCore::CanExtendMapping(Graph const& graph, Mapping const& partial_map,
                                         Graph const& pattern, Vertex pattern_var,
                                         Vertex graph_vertex, MatchSemantics semantics) {
+    assert(!partial_map.contains(pattern_var));
     return std::ranges::all_of(partial_map, [&](auto const& mapped_pair) {
         auto const& [mapped_pattern_var, mapped_graph_vertex] = mapped_pair;
 
@@ -49,11 +50,11 @@ bool BacktrackingCore::CanExtendMapping(Graph const& graph, Mapping const& parti
             return false;
         }
 
-        return AllPatternEdgesArePreserved(graph, pattern, mapped_pattern_var, pattern_var,
+        return AllPatternEdgesArePreserved(pattern, mapped_pattern_var, pattern_var, graph,
                                            mapped_graph_vertex, graph_vertex) &&
-               AllPatternEdgesArePreserved(graph, pattern, pattern_var, mapped_pattern_var,
+               AllPatternEdgesArePreserved(pattern, pattern_var, mapped_pattern_var, graph,
                                            graph_vertex, mapped_graph_vertex);
     });
 }
 
-}  // namespace algos::detail
+}  // namespace algos::gdd::detail

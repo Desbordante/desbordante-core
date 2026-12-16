@@ -9,13 +9,13 @@
 #include "graph_matcher.h"
 #include "qvo_strategies.h"
 
-namespace algos {
+namespace algos::gdd {
 
 namespace detail {
 
 // independent from callback type, separated from WcojGraphMatcher for compilation time purposes
 // (we can place definitions in .cpp file)
-class WcojCore : private model::gdd::GraphTypes {
+class WcojCore {
 public:
     // wcoj matching is iterative process - match is built vertex-by-vertex.
     // level is a partial mapping of first k pattern vertices to graph vertices.
@@ -181,8 +181,7 @@ private:
 }  // namespace detail
 
 template <MatchCallback Callback>
-class WcojGraphMatcher final : public GraphMatcher<Callback>,
-                               private virtual model::gdd::GraphTypes {
+class WcojGraphMatcher final : public GraphMatcher<Callback> {
 public:
     using GraphMatcher<Callback>::GraphMatcher;
 
@@ -194,6 +193,10 @@ private:
     detail::WcojCore core_{this->graph_};
 
     virtual bool DoMatch(Graph const& pattern, Domain domain, MatchSemantics semantics) final {
+        if (domain.size() != boost::num_vertices(pattern)) {
+            return true;
+        }
+
         // empty pattern matches on empty subgraph
         if (boost::num_vertices(pattern) == 0) {
             return this->OnMatch(Mapping{});
@@ -206,6 +209,7 @@ private:
         std::size_t const width = matches.width;
 
         Mapping full_match;
+        full_match.reserve(width);
         for (std::size_t i = 0; i < matches_size; ++i) {
             auto row = matches.Row(i);
             full_match.clear();
@@ -223,6 +227,6 @@ private:
 };
 
 template <typename F>
-WcojGraphMatcher(model::gdd::GraphTypes::Graph const&, F&&) -> WcojGraphMatcher<std::decay_t<F>>;
+WcojGraphMatcher(Graph const&, F&&) -> WcojGraphMatcher<std::decay_t<F>>;
 
-}  // namespace algos
+}  // namespace algos::gdd

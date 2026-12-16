@@ -8,7 +8,7 @@
 
 namespace algos {
 
-void NaiveGddValidator::HoldsGroup(std::span<model::Gdd const* const> group, Graph const& graph,
+void NaiveGddValidator::HoldsGroup(std::span<gdd::Gdd const* const> group, gdd::Graph const& graph,
                                    std::span<GddHoldsResult> output) {
     assert(group.size() == output.size());
     std::ranges::fill(output, GddHoldsResult{});
@@ -17,7 +17,7 @@ void NaiveGddValidator::HoldsGroup(std::span<model::Gdd const* const> group, Gra
         return;
     }
 
-    BacktrackingGraphMatcher<GroupCheck> matcher(
+    gdd::BacktrackingGraphMatcher<GroupCheck> matcher(
             graph,
             GroupCheck{
                     .group = group, .graph = &graph, .output = output, .remaining = group.size()});

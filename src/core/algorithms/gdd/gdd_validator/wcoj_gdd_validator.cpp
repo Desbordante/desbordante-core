@@ -6,7 +6,7 @@
 
 namespace algos {
 
-void WcojGddValidator::HoldsGroup(std::span<model::Gdd const* const> group, Graph const& graph,
+void WcojGddValidator::HoldsGroup(std::span<gdd::Gdd const* const> group, gdd::Graph const& graph,
                                   std::span<GddHoldsResult> output) {
     assert(group.size() == output.size());
     std::ranges::fill(output, GddHoldsResult{});

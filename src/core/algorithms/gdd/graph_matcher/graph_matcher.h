@@ -11,22 +11,18 @@
 
 #include "core/algorithms/gdd/gdd_graph_description.h"
 
-namespace algos {
+namespace algos::gdd {
 
 template <typename F>
-concept MatchCallback = std::predicate<F, model::gdd::GraphTypes::Mapping const&>;
+concept MatchCallback = std::predicate<F, Mapping const&>;
 
 enum class MatchSemantics : std::uint8_t { kHomomorphism, kIsomorphism };
 
 // this graph matcher works with gdd property graphs (directed, with labels on each vertex and edge)
 // callback receives a match (pattern vertex -> graph vertex), returns false to stop the search,
 // true to continue searching
-// note: virtual inheritance for GraphTypes because child classes can't see protected/public names
-// of base class directly (base depends on template argument), so they also inherit GraphTypes
-// note: for the same reason protected and public methods and fields in child classes are accessed
-// explicitly, through `this` pointer
 template <MatchCallback Callback>
-class GraphMatcher : private virtual model::gdd::GraphTypes {
+class GraphMatcher {
 public:
     template <typename F>
         requires std::constructible_from<Callback, F>
@@ -73,7 +69,7 @@ private:
 
     static bool HasLoop(Graph const& graph, Vertex v, std::string_view label) {
         for (auto const e : boost::make_iterator_range(boost::out_edges(v, graph))) {
-            if (boost::target(e, graph) == v && model::gdd::LabelsMatch(label, graph[e].label)) {
+            if (boost::target(e, graph) == v && LabelsMatch(label, graph[e].label)) {
                 return true;
             }
         }
@@ -94,7 +90,7 @@ private:
 
         for (auto const pv : boost::make_iterator_range(boost::vertices(pattern))) {
             for (auto const gv : boost::make_iterator_range(boost::vertices(graph))) {
-                if (model::gdd::LabelsMatch(pattern[pv].label, graph[gv].label) &&
+                if (LabelsMatch(pattern[pv].label, graph[gv].label) &&
                     LoopsPreserved(pattern, pv, graph, gv)) {
                     dom[pv].emplace_back(gv);
                 }
@@ -105,4 +101,4 @@ private:
     }
 };
 
-}  // namespace algos
+}  // namespace algos::gdd

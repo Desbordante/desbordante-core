@@ -19,9 +19,9 @@
 
 namespace tests {
 
-using Graph = model::gdd::GraphTypes::Graph;
-using Vertex = model::gdd::GraphTypes::Vertex;
-using Mapping = model::gdd::GraphTypes::Mapping;
+using algos::gdd::Graph;
+using algos::gdd::Mapping;
+using algos::gdd::Vertex;
 
 using gdd::utils::AddEdge;
 using gdd::utils::AddVertex;
@@ -43,14 +43,14 @@ using Tuple = std::vector<std::size_t>;
 using Matches = std::multiset<Tuple>;  // repeated matches must not be ignored
 
 using Callback = std::function<bool(Mapping const&)>;
-using Matcher = algos::GraphMatcher<Callback>;
-using algos::MatchSemantics;
+using Matcher = algos::gdd::GraphMatcher<Callback>;
+using algos::gdd::MatchSemantics;
 
 std::unique_ptr<Matcher> MakeMatcher(Kind kind, Graph const& g, Callback cb) {
     if (kind == Kind::kBacktracking) {
-        return std::make_unique<algos::BacktrackingGraphMatcher<Callback>>(g, std::move(cb));
+        return std::make_unique<algos::gdd::BacktrackingGraphMatcher<Callback>>(g, std::move(cb));
     }
-    return std::make_unique<algos::WcojGraphMatcher<Callback>>(g, std::move(cb));
+    return std::make_unique<algos::gdd::WcojGraphMatcher<Callback>>(g, std::move(cb));
 }
 
 // apply mapping and retrieve id's in pattern vertex id's order
@@ -110,11 +110,23 @@ std::string const kMergeGraph = R"(digraph G {
 
 std::vector<Case> GetCases() {
     return {
+            {
+                    .name = "EmptyInput",
+                    .pattern_dot = "digraph P {}",
+                    .graph_dot = "digraph G {}",
+                    .homomorphisms = {Tuple{}},
+                    .isomorphisms = {Tuple{}},
+            },
             {.name = "EmptyPattern",
              .pattern_dot = "digraph P {}",
              .graph_dot = R"(digraph G { 1 [label="A"]; })",
              .homomorphisms = {Tuple{}},
              .isomorphisms = {Tuple{}}},
+            {.name = "EmptyGraph",
+             .pattern_dot = R"(digraph P { 1 [label="A"]; })",
+             .graph_dot = "digraph G {}",
+             .homomorphisms = {},
+             .isomorphisms = {}},
             {.name = "SingleVertex",
              .pattern_dot = R"(digraph P { 1 [label="A"]; })",
              .graph_dot = R"(digraph G { 1 [label="A"]; 2 [label="B"]; 3 [label="A"]; })",

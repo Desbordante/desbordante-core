@@ -12,7 +12,7 @@
 #include <boost/graph/connected_components.hpp>
 #include <boost/range/iterator_range.hpp>
 
-namespace algos::detail {
+namespace algos::gdd::detail {
 
 namespace {
 
@@ -183,9 +183,8 @@ std::vector<WcojCore::AdjacencyDescriptor> WcojCore::BuildDescriptorsFor(Graph c
     return descriptors;
 }
 
-std::vector<WcojCore::Vertex> const& WcojCore::GetNeighbors(Vertex graph_vertex,
-                                                            Direction direction,
-                                                            std::string_view edge_label) {
+std::vector<Vertex> const& WcojCore::GetNeighbors(Vertex graph_vertex, Direction direction,
+                                                  std::string_view edge_label) {
     NeighborKeyLookup const lookup(graph_vertex, direction, edge_label);
 
     if (auto const it = adjacency_index_.find(lookup); it != adjacency_index_.end()) {
@@ -200,13 +199,13 @@ std::vector<WcojCore::Vertex> const& WcojCore::GetNeighbors(Vertex graph_vertex,
 
     if (direction == Direction::kOut) {
         for (auto const edge : boost::make_iterator_range(boost::out_edges(graph_vertex, graph_))) {
-            if (model::gdd::LabelsMatch(edge_label, graph_[edge].label)) {
+            if (LabelsMatch(edge_label, graph_[edge].label)) {
                 neighbors.push_back(boost::target(edge, graph_));
             }
         }
     } else {
         for (auto const edge : boost::make_iterator_range(boost::in_edges(graph_vertex, graph_))) {
-            if (model::gdd::LabelsMatch(edge_label, graph_[edge].label)) {
+            if (LabelsMatch(edge_label, graph_[edge].label)) {
                 neighbors.push_back(boost::source(edge, graph_));
             }
         }
@@ -218,7 +217,7 @@ std::vector<WcojCore::Vertex> const& WcojCore::GetNeighbors(Vertex graph_vertex,
     return neighbors;
 }
 
-std::vector<WcojCore::Vertex> const& WcojCore::ComputeExtensionSet(
+std::vector<Vertex> const& WcojCore::ComputeExtensionSet(
         std::span<Vertex const> partial_match, Vertex new_pv,
         std::vector<AdjacencyDescriptor> const& descriptors) {
     auto const domain_it = domain_.find(new_pv);
@@ -333,4 +332,4 @@ void WcojCore::LeapFrogJoin(std::vector<std::vector<Vertex> const*>& lists,
     }
 }
 
-}  // namespace algos::detail
+}  // namespace algos::gdd::detail

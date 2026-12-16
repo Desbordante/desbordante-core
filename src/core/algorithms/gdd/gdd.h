@@ -12,9 +12,7 @@
 #include "core/util/export.h"
 #include "gdd_graph_description.h"
 
-namespace model {
-
-namespace gdd::detail {
+namespace algos::gdd::detail {
 
 struct AttrTag {
     std::string name;
@@ -58,23 +56,25 @@ struct DistanceConstraint {
     }
 };
 
-bool IsSubgraph(GraphTypes::Graph const& query, GraphTypes::Graph const& graph);
+bool IsSubgraph(Graph const& query, Graph const& graph);
 
-}  // namespace gdd::detail
+}  // namespace algos::gdd::detail
 
-class DESBORDANTE_EXPORT Gdd : private gdd::GraphTypes {
+namespace algos::gdd {
+
+class DESBORDANTE_EXPORT Gdd {
 public:
-    using Phi = std::vector<gdd::detail::DistanceConstraint>;
+    using Phi = std::vector<detail::DistanceConstraint>;
 
 private:
     Graph pattern_;
     Phi lhs_;
     Phi rhs_;
 
-    static std::size_t ExtractVertexIdFromConst(gdd::detail::ConstValue const& cv);
+    static std::size_t ExtractVertexIdFromConst(detail::ConstValue const& cv);
 
     static std::optional<std::pair<std::size_t, std::string_view>> TokenAsRelation(
-            gdd::detail::DistanceOperand const& operand);
+            detail::DistanceOperand const& operand);
 
     static std::unordered_set<Vertex> CollectRelationTargets(Graph const& g, Vertex gv,
                                                              std::string_view rel_label);
@@ -83,21 +83,21 @@ private:
 
     std::optional<Vertex> ResolveGraphVertex(Mapping const& pg_map, std::size_t pv_id) const;
 
-    std::optional<gdd::detail::ConstValue> ResolveScalar(
-            Graph const& g, Mapping const& pg_map, gdd::detail::DistanceOperand const& op) const;
+    std::optional<detail::ConstValue> ResolveScalar(Graph const& g, Mapping const& pg_map,
+                                                    detail::DistanceOperand const& op) const;
 
     bool SatisfiesRelationConstraint(Graph const& g, Mapping const& pg_map,
                                      std::pair<std::size_t, std::string_view> const& lhs_rel,
-                                     gdd::detail::DistanceOperand const& rhs) const;
+                                     detail::DistanceOperand const& rhs) const;
 
     bool SatisfiesAttributeConstraint(Graph const& g, Mapping const& pg_map,
-                                      gdd::detail::DistanceConstraint const& constraint) const;
+                                      detail::DistanceConstraint const& constraint) const;
 
     bool SatisfiesConstraint(Graph const& g, Mapping const& pg_map,
-                             gdd::detail::DistanceConstraint const& constraint) const;
+                             detail::DistanceConstraint const& constraint) const;
 
     bool SatisfiesPhi(Graph const& g, Mapping const& map, Phi const& phi) const {
-        return std::ranges::all_of(phi, [this, &g, &map](gdd::detail::DistanceConstraint const& c) {
+        return std::ranges::all_of(phi, [this, &g, &map](detail::DistanceConstraint const& c) {
             return SatisfiesConstraint(g, map, c);
         });
     }
@@ -128,8 +128,8 @@ public:
     bool operator==(Gdd const& other) const {
         return std::ranges::is_permutation(lhs_, other.lhs_) &&
                std::ranges::is_permutation(rhs_, other.rhs_) &&
-               gdd::detail::IsSubgraph(pattern_, other.pattern_) &&
-               gdd::detail::IsSubgraph(other.pattern_, pattern_);
+               detail::IsSubgraph(pattern_, other.pattern_) &&
+               detail::IsSubgraph(other.pattern_, pattern_);
     }
 
     bool Satisfies(Graph const& graph, Mapping const& map) const {
@@ -154,8 +154,7 @@ struct GddCounterexample {
     std::vector<GddCounterexampleVertex> match;
 };
 
-GddCounterexample BuildCounterexample(gdd::GraphTypes::Graph const& pattern,
-                                      gdd::GraphTypes::Graph const& graph,
-                                      gdd::GraphTypes::Mapping const& mapping);
+GddCounterexample BuildCounterexample(Graph const& pattern, Graph const& graph,
+                                      Mapping const& mapping);
 
-}  // namespace model
+}  // namespace algos::gdd

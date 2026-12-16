@@ -78,8 +78,8 @@ void GddValidator::ExecuteInternal() {
     }
 }
 
-bool GddValidator::GroupCheck::operator()(Mapping const& match) {
-    Graph const& pattern = group.front()->GetPattern();
+bool GddValidator::GroupCheck::operator()(gdd::Mapping const& match) {
+    gdd::Graph const& pattern = group.front()->GetPattern();
 
     for (std::size_t gdd_index = 0; gdd_index < group.size(); ++gdd_index) {
         if (output[gdd_index].ce.has_value()) {
@@ -88,7 +88,7 @@ bool GddValidator::GroupCheck::operator()(Mapping const& match) {
 
         ++output[gdd_index].match_count;
         if (!group[gdd_index]->Satisfies(*graph, match)) {
-            output[gdd_index].ce = model::BuildCounterexample(pattern, *graph, match);
+            output[gdd_index].ce = gdd::BuildCounterexample(pattern, *graph, match);
             --remaining;
         }
     }
