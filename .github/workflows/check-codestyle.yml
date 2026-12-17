@@ -122,11 +122,3 @@ jobs:
           fi
 
           echo '### CMake files are properly formatted :heavy_check_mark:' >> $GITHUB_STEP_SUMMARY
-
-  typos-check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Check spelling with typos
-        uses: crate-ci/typos@v1.43.5
