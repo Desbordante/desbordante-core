@@ -1,0 +1,25 @@
+name: Typos
+on:
+  pull_request:
+    paths-ignore:
+      - docs/**
+      - README.md
+      - README_PYPI.md
+      - cli/**
+      - images/**
+      - .gitignore
+      - COPYING
+      - build.*
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typos-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check spelling with typos
+        uses: crate-ci/typos@v1.43.5

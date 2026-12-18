@@ -38,92 +38,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  generate-linux-wheels-matrix:
+  generate-wheels-matrix:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'python-packaging-risk')
-    name: Generate Linux wheel matrix
+    name: Generate wheel matrix
     runs-on: ubuntu-latest
     outputs:
       include: ${{ steps.set-matrix.outputs.include }}
     steps:
       - uses: actions/checkout@v6
       - name: Install cibuildwheel
-        run: pipx install cibuildwheel==4.2.1
+        run: pipx install cibuildwheel==4.4.0
       - id: set-matrix
+        shell: bash
+        env:
+          CIBW_BUILD: "*manylinux* *macos*"
         run: |
-          MATRIX=$(
-            {
-              cibuildwheel --print-build-identifiers --platform linux \
-              | jq -nRc '{"only": inputs, "os": "ubuntu-latest", "toolset": "gcc"}' 
-            } | jq -sc
-          )
-          echo "include=$MATRIX" >> $GITHUB_OUTPUT
-
-      - name: Check matrix
-        run: echo "${{ steps.set-matrix.outputs.include }}"
-    env:
-      CIBW_ARCHS_LINUX: x86_64
-      CIBW_BUILD: "*manylinux*"
-      CIBW_TEST_REQUIRES: pytest
-      CIBW_BUILD_VERBOSITY: 1
-      CIBW_MANYLINUX_X86_64_IMAGE: manylinux_2_28
-
-  generate-macos-wheels-matrix:
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'python-packaging-risk')
-    name: Generate macOS wheel matrix
-    runs-on: macos-latest
-    outputs:
-      include: ${{ steps.set-matrix.outputs.include }}
-    steps:
-      - uses: actions/checkout@v6
-      - name: Install cibuildwheel
-        run: pipx install cibuildwheel==4.2.1
-      - id: set-matrix
-        run: |
-          MATRIX=$(
-            cibuildwheel --print-build-identifiers --platform macos \
-            | jq -sR 'split("\n") | map(select(length > 0)) | map(
-              {
-                "only": ., 
-                "os": (if contains("x86_64") then "macos-15-intel" else "macos-latest" end),
-                "toolset": "apple-clang",
-              })' \
-            | jq -c
-          )
-          echo "include=$MATRIX" >> $GITHUB_OUTPUT
-
-      - name: Check matrix
-        run: echo "${{ steps.set-matrix.outputs.include }}"
-    env:
-      CIBW_ARCHS_MACOS: arm64 x86_64
-      CIBW_BUILD: "*macos*"
-      CIBW_TEST_REQUIRES: pytest
-      CIBW_BUILD_VERBOSITY: 1
-
-  merge-matrices:
-    name: Merge wheel matrices
-    needs: [generate-linux-wheels-matrix, generate-macos-wheels-matrix]
-    runs-on: ubuntu-latest
-    outputs:
-      include: ${{ steps.merge.outputs.include }}
-    steps:
-        - name: Merge JSON matrices
-          id: merge
-          run: |
-            LINUX_MATRIX='${{ needs.generate-linux-wheels-matrix.outputs.include }}'
-            MACOS_MATRIX='${{ needs.generate-macos-wheels-matrix.outputs.include }}'
-            
-            MERGED_MATRIX=$(jq -c -n --argjson var1 "$LINUX_MATRIX" --argjson var2 "$MACOS_MATRIX" '$var1 + $var2')
-            echo "include=$MERGED_MATRIX" >> $GITHUB_OUTPUT
-        - name: Check merged matrix
-          run: echo "${{ steps.merge.outputs.include }}"
+          cibuildwheel --print-build-identifiers --platform linux --archs x86_64 \
+            | jq -Rc '{only: ., os: "ubuntu-latest", toolset: "gcc"}' > matrix.jsonl
+          cibuildwheel --print-build-identifiers --platform macos --archs arm64 \
+            | jq -Rc '{only: ., os: "macos-latest", toolset: "apple-clang"}' >> matrix.jsonl
+          matrix=$(jq -sc . matrix.jsonl)
+          echo "include=$matrix" >> "$GITHUB_OUTPUT"
 
   build-wheels:
     name: Build ${{ matrix.only }}
-    needs: [merge-matrices]
+    needs: generate-wheels-matrix
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJson(needs.merge-matrices.outputs.include) }}
+        include: ${{ fromJson(needs.generate-wheels-matrix.outputs.include) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -136,7 +79,7 @@ jobs:
           boost-libraries: ''
 
       - name: Build wheels
-        uses: pypa/cibuildwheel@v4.2.1
+        uses: pypa/cibuildwheel@v4.4.0
         with:
           only: ${{ matrix.only }}
         env:
