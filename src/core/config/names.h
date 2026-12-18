@@ -111,6 +111,7 @@ constexpr auto kRightTable = "right_table";
 // IND
 constexpr auto kCsvConfigs = "csv_configs";
 constexpr auto kTables = "tables";
+constexpr auto kAindMeasure = "aind_measure";
 // Metric verifier
 constexpr auto kDistFromNullIsInfinity = "dist_from_null_is_infinity";
 constexpr auto kMetric = "metric";

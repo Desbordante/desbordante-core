@@ -23,6 +23,8 @@ struct INDVerifierTestConfig {
     algos::INDVerifier::RawIND ind;
     /* `std::nullopt` iff IND holds */
     std::optional<INDVerifierErrorInfo> error_opt{};
+
+    algos::AINDMeasure measure = algos::AINDMeasure::kG3Prime;
 };
 
 namespace {
@@ -32,6 +34,7 @@ static std::unique_ptr<algos::INDVerifier> CreateINDVerifier(INDVerifierTestConf
             {kCsvConfigs, config.csv_configs},
             {kRhsIndices, config.ind.rhs},
             {kLhsIndices, config.ind.lhs},
+            {kAindMeasure, config.measure},
     });
 }
 }  // namespace
@@ -135,4 +138,47 @@ INSTANTIATE_TEST_SUITE_P(INDVerifierFailureTestSuite, TestINDVerifierConfigurati
                                                                  {{0, 1}, {2, 3, 4}}),
                                            INDVerifierTestConfig({kIndTestTypos}, {{0, 0}, {2, 3}}),
                                            INDVerifierTestConfig({kIndTestTypos}, {{0, 0}, {2}})));
+
+class TestINDVerifierG3 : public ::testing::TestWithParam<INDVerifierTestConfig> {};
+
+TEST_P(TestINDVerifierG3, CalculatesG3Error) {
+    INDVerifierTestConfig const& config = GetParam();
+    std::unique_ptr<algos::INDVerifier> verifier = CreateINDVerifier(config);
+    verifier->Execute();
+
+    EXPECT_FALSE(verifier->Holds());
+    EXPECT_DOUBLE_EQ(verifier->GetError(), config.error_opt->error);
+    EXPECT_EQ(verifier->GetViolatingClustersCount(), config.error_opt->num_violating_clusters);
+    EXPECT_EQ(verifier->GetViolatingRowsCount(), config.error_opt->num_violating_rows);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+        INDVerifierG3TestSuite, TestINDVerifierG3,
+        ::testing::Values(
+                INDVerifierTestConfig({kIndTestTypos}, {{0}, {2}},
+                                      INDVerifierErrorInfo{.num_violating_rows = 3,
+                                                           .num_violating_clusters = 2,
+                                                           .error = config::ErrorType{3} / 8},
+                                      algos::AINDMeasure::kG3),
+                INDVerifierTestConfig({kIndTestTypos}, {{4}, {0}},
+                                      INDVerifierErrorInfo{.num_violating_rows = 5,
+                                                           .num_violating_clusters = 2,
+                                                           .error = config::ErrorType{5} / 8},
+                                      algos::AINDMeasure::kG3),
+                INDVerifierTestConfig({kIndTestTypos}, {{4}, {1}},
+                                      INDVerifierErrorInfo{.num_violating_rows = 3,
+                                                           .num_violating_clusters = 3,
+                                                           .error = config::ErrorType{3} / 8},
+                                      algos::AINDMeasure::kG3),
+                INDVerifierTestConfig({kIndTestTypos}, {{4}, {2}},
+                                      INDVerifierErrorInfo{.num_violating_rows = 7,
+                                                           .num_violating_clusters = 4,
+                                                           .error = config::ErrorType{7} / 8},
+                                      algos::AINDMeasure::kG3),
+                INDVerifierTestConfig({kIndTestTypos}, {{4}, {3}},
+                                      INDVerifierErrorInfo{.num_violating_rows = 4,
+                                                           .num_violating_clusters = 4,
+                                                           .error = config::ErrorType{4} / 8},
+                                      algos::AINDMeasure::kG3)));
+
 }  // namespace tests

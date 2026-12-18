@@ -169,6 +169,7 @@ constexpr auto kDDistFromNullIsInfinity =
         "(if not, it is 0)";
 extern std::string_view const kDMetricAlgorithm;
 constexpr auto kDQGramLength = "q-gram length for cosine metric";
+extern std::string_view const kDAindMeasure;
 // ND
 constexpr auto kDNDWeight = "Weight of ND to verify (positive integer)";
 // PAC

@@ -11,6 +11,8 @@
 
 #include <boost/functional/hash.hpp>
 
+#include "core/algorithms/ind/aind_metric/aind_metric_calculator.h"
+#include "core/config/error_measure/option.h"
 #include "core/config/indices/option.h"
 #include "core/config/tabular_data/input_table_type.h"
 #include "core/config/tabular_data/input_tables/option.h"
@@ -57,10 +59,13 @@ void INDVerifier::RegisterOptions() {
                             "Invalid input: LHS and RHS indices must have the same size"};
                 }
             }));
+
+    RegisterOption(config::kAindMeasureOpt(&measure_));
 }
 
 void INDVerifier::MakeExecuteOptsAvailable() {
-    MakeOptionsAvailable({config::kLhsIndicesOpt.GetName(), config::kRhsIndicesOpt.GetName()});
+    MakeOptionsAvailable({config::kLhsIndicesOpt.GetName(), config::kRhsIndicesOpt.GetName(),
+                          config::kAindMeasureOpt.GetName()});
 }
 
 void INDVerifier::ResetState() {
@@ -83,6 +88,7 @@ void INDVerifier::ExecuteInternal() {
     /* Perform a projection of the fixed dataset stream. */
     using StreamProjection = model::DatasetStreamProjection<FixedStream>;
     using Row = StreamProjection::Row;
+    using MetricCalculator = algos::aind_metric_calculator::AINDMetricCalculator;
 
     config::InputTable const& lhs_table = input_tables_.front();
     config::InputTable const& rhs_table = input_tables_.back();
@@ -131,8 +137,8 @@ void INDVerifier::ExecuteInternal() {
         violating_clusters_.push_back(std::move(cluster));
     }
 
-    model::TupleIndex lhs_cardinality = lhs_rows.size();
-    error_ = static_cast<Error>(GetViolatingClustersCount()) / lhs_cardinality;
+    error_ = MetricCalculator::CalculateError(measure_, GetViolatingRowsCount(), current_row_id,
+                                              GetViolatingClustersCount(), lhs_rows.size());
 }
 
 }  // namespace algos

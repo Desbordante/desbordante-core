@@ -11,6 +11,7 @@
 
 #include <boost/dynamic_bitset.hpp>
 
+#include "core/algorithms/ind/aind_metric/aind_metric_calculator.h"
 #include "core/config/error/type.h"
 #include "core/model/table/column_combination.h"
 #include "core/model/table/column_domain_iterator.h"
@@ -87,8 +88,8 @@ public:
 
     /// get error threshold
     config::ErrorType GetError(AttributeIndex ref_id) const noexcept {
-        auto const dep_count = static_cast<config::ErrorType>(occurrences_[id_]);
-        return 1 - occurrences_[ref_id] / dep_count;
+        return aind_metric_calculator::AINDMetricCalculator::CalculateError(
+                AINDMeasure::kG3Prime, occurrences_[id_] - occurrences_[ref_id], occurrences_[id_]);
     }
 };
 

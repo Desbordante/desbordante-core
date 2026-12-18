@@ -9,6 +9,7 @@
 #include <memory>
 #include <unordered_set>
 
+#include "core/algorithms/ind/aind_metric/aind_metric_calculator.h"
 #include "core/algorithms/ind/ind_algorithm.h"
 #include "core/algorithms/ind/spider/spider.h"
 #include "core/config/error/option.h"
@@ -205,7 +206,9 @@ std::optional<config::ErrorType> Mind::TestCandidate(RawIND const& raw_ind) {
         }
     }
 
-    auto const error = static_cast<config::ErrorType>(disqualify_row_count) / lhs_cardinality;
+    auto const error = aind_metric_calculator::AINDMetricCalculator::CalculateError(
+            AINDMeasure::kG3Prime, disqualify_row_count, lhs_cardinality);
+
     if (error <= max_ind_error_)
         return error;
     else
