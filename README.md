@@ -68,7 +68,7 @@ Desbordante support four data types:
    - list-based axiomatization (discovery)
 * Approximate order dependencies:
    - set-based axiomatization (discovery and validation)
-* Sequential dependencies (validation)
+* Sequential dependencies (discovery and validation)
 * Metric functional dependencies (validation)
 * Fuzzy algebraic constraints ([discovery](https://colab.research.google.com/github/Desbordante/desbordante-core/blob/main/examples/notebooks/Algebraic_Constraints.ipynb))
 * Domain Probabilistic and Approximate Constraints (validation)
