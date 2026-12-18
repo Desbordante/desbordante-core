@@ -1,6 +1,7 @@
 #include "tests/common/all_csv_configs.h"
 
 #include <string_view>
+#include <vector>
 
 #include "tests/common/csv_config_util.h"
 
@@ -47,6 +48,7 @@ CSVConfig const kIris = CreateCsvConfig("iris.csv", ',', false);
 CSVConfig const kLegacyPayors = CreateCsvConfig("LegacyPayors.csv", '|', true);
 CSVConfig const kLetter = CreateCsvConfig("letter.csv", ',', false);
 CSVConfig const kLineItem = CreateCsvConfig("LineItem.csv", '|', true);
+CSVConfig const kMDTrivial = CreateCsvConfig("md_trivial.csv", ',', true);
 CSVConfig const kMixedWithNulls = CreateCsvConfig("MixedWithNulls.csv", ',', true);
 CSVConfig const kMushroom = CreateCsvConfig("cfd_data/mushroom.csv", ',', true);
 CSVConfig const kMushroom50 = CreateCsvConfig("cfd_data/mushroom50.csv", ',', true);
@@ -74,6 +76,17 @@ CSVConfig const kOdTestNormSmall3x3 = CreateCsvConfig("od_norm_data/small_3x3.cs
 CSVConfig const kPlista1k = CreateCsvConfig("plista_1k.csv", ';', false);
 CSVConfig const kProbeTest1 = CreateCsvConfig("ProbeTest1.csv", ',', true);
 CSVConfig const kProbeTest2 = CreateCsvConfig("ProbeTest2.csv", ',', true);
+CSVConfig const kRfd32Attrs = CreateCsvConfig("rfd/rfd_32_attrs.csv", ',', true);
+CSVConfig const kRfd33Attrs = CreateCsvConfig("rfd/rfd_33_attrs.csv", ',', true);
+CSVConfig const kRfdBruteSmall = CreateCsvConfig("rfd/rfd_brute_small.csv", ',', true);
+CSVConfig const kRfdConfEdge = CreateCsvConfig("rfd/rfd_conf_edge.csv", ',', true);
+CSVConfig const kRfdDuplicates = CreateCsvConfig("rfd/rfd_duplicates.csv", ',', true);
+CSVConfig const kRfdExactFD = CreateCsvConfig("rfd/rfd_exact_fd.csv", ',', true);
+CSVConfig const kRfdMixedNulls = CreateCsvConfig("rfd/rfd_mixed_nulls.csv", ',', true);
+CSVConfig const kRfdSimEdge = CreateCsvConfig("rfd/rfd_sim_edge.csv", ',', true);
+CSVConfig const kRfdSingleRow = CreateCsvConfig("rfd/rfd_single_row.csv", ',', true);
+CSVConfig const kRfdTwoRows = CreateCsvConfig("rfd/rfd_two_rows.csv", ',', true);
+CSVConfig const kRfdUniqueKey = CreateCsvConfig("rfd/rfd_unique_key.csv", ',', true);
 CSVConfig const kRulesBook = CreateCsvConfig("transactional_data/rules-book.csv", ',', false);
 CSVConfig const kRulesBookRows =
         CreateCsvConfig("transactional_data/rules-book-rows.csv", ',', false);
@@ -81,6 +94,9 @@ CSVConfig const kRulesKaggleRows =
         CreateCsvConfig("transactional_data/rules-kaggle-rows.csv", ',', true);
 CSVConfig const kRulesPresentation =
         CreateCsvConfig("transactional_data/rules-presentation.csv", ',', false);
+CSVConfig const kRfdVerifierBasic = CreateCsvConfig("rfd/rfd_verifier_basic.csv", ',', true);
+CSVConfig const kRfdVerifierZeroConfidence =
+        CreateCsvConfig("rfd/rfd_verifier_zero_confidence.csv", ',', true);
 CSVConfig const kRulesPresentationExtended =
         CreateCsvConfig("transactional_data/rules-presentation-extended.csv", ',', false);
 CSVConfig const kRulesSynthetic2 =
@@ -149,5 +165,4 @@ CSVConfig const kWdcPlanetz = CreateCsvConfig("WDC_planetz.csv", ',', true);
 CSVConfig const kWdcSatellites = CreateCsvConfig("WDC_satellites.csv", ',', true);
 CSVConfig const kWdcScience = CreateCsvConfig("WDC_science.csv", ',', true);
 CSVConfig const kWdcSymbols = CreateCsvConfig("WDC_symbols.csv", ',', true);
-CSVConfig const kMDTrivial = CreateCsvConfig("md_trivial.csv", ',', true);
 }  // namespace tests

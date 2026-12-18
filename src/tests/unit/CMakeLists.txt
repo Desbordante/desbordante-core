@@ -733,3 +733,30 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::model::table
     ${DESBORDANTE_PREFIX}::model::types
 )
+
+# --- RFD ---
+desbordante_add_test(
+    rfd.ga
+    SRCS
+    test_ga_rfd.cpp
+    LIBS
+    ${DESBORDANTE_PREFIX}::rfd::ga_rfd
+    ${DESBORDANTE_PREFIX}::testlib::common
+    ${DESBORDANTE_PREFIX}::model::table
+    ${DESBORDANTE_PREFIX}::model::types
+    spdlog::spdlog_header_only
+    Boost::headers
+)
+
+# --- RFD verifier ---
+desbordante_add_test(
+    rfd.verifier
+    SRCS
+    test_rfd_verifier.cpp
+    LIBS
+    ${DESBORDANTE_PREFIX}::rfd::verifier
+    ${DESBORDANTE_PREFIX}::testlib::common
+    ${DESBORDANTE_PREFIX}::algos
+    spdlog::spdlog_header_only
+    Boost::headers
+)
