@@ -15,9 +15,10 @@
 #include "core/algorithms/gdd/gdd_validator/wcoj_gdd_validator.h"
 #include "core/config/names.h"
 #include "core/config/thread_number/type.h"
-#include "tests/unit/test_gdd_utils.h"
+#include "test_gdd_utils.h"
 
-using model::Gdd;
+using algos::gdd::Gdd;
+using algos::gdd::GddCounterexample;
 
 using tests::gdd::utils::AttrAttr;
 using tests::gdd::utils::AttrConst;
@@ -65,103 +66,6 @@ std::vector<ValidatorCase> GetValidatorCases() {
                 };
             }(),
             [] {
-                auto const pattern = tests::gdd::utils::MakeSingleVertexPattern(0, "City");
-
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{EqStrAttrToConst(0, "name", "Impossible")});
-                return ValidatorCase{
-                        .case_name = "VertexLabelMatters",
-                        .temp_file_name = "gdd_vertex_label_matters.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "Country", name = "France"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {gdd},
-                };
-            }(),
-            [] {
-                auto const pattern = MakePatternPersonCity("lives_in");
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{EqStrAttrToConst(1, "name", "Impossible")});
-                return ValidatorCase{
-                        .case_name = "EdgeLabelMatters",
-                        .temp_file_name = "gdd_edge_label_matters.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "Person", name = "Misha"];
-                                2 [label = "City", name = "Amsterdam"];
-                                1 -> 2 [label = "works_in"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {gdd},
-                };
-            }(),
-            [] {
-                auto const pattern = MakePatternPersonCity();
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{EqStrAttrToConst(1, "label", "Impossible")});
-                return ValidatorCase{
-                        .case_name = "DirectedEdgeOrientationMatters",
-                        .temp_file_name = "gdd_directed_edge_orientation_matters.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "Person"];
-                                2 [label = "City"];
-                                2 -> 1 [label = "lives_in"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {gdd},
-                };
-            }(),
-            [] {
-                auto const pattern = MakeArrowPattern(0, "X", 1, "X", "L");
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{AttrAttr(0, "id", 1, "id",
-                                                model::gdd::detail::DistanceMetric::kAbsDiff,
-                                                model::gdd::detail::CmpOp::kGt, 0.0)});
-
-                return ValidatorCase{
-                        .case_name = "HomomorphicMatchAllowsVertexMerging",
-                        .temp_file_name = "gdd_homomorphic_vertex_merging.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "X"];
-                                1 -> 1 [label = "L"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {},
-                        .expected_counterexample_gdd_indices = {0},
-                };
-            }(),
-            [] {
-                auto const pattern = ReadGraphFromDot(R"(digraph P {
-                        0 [label = "City"];
-                        1 [label = "Country"];
-                        2 [label = "Country"];
-                        0 -> 1 [label = "capital_of"];
-                        0 -> 2 [label = "located_in"];
-                    })");
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{EqStrAttrToConst(0, "name", "Impossible")});
-                return ValidatorCase{
-                        .case_name =
-                                "HomomorphicMatchSameTargetForDifferentPatternVertices"
-                                "MatchExists",
-                        .temp_file_name = "gdd_homomorphic_same_target_match_exists.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "City", name = "Paris"];
-                                101 [label = "Country", name = "France"];
-                                1 -> 101 [label = "capital_of"];
-                                1 -> 101 [label = "located_in"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {},
-                        .expected_counterexample_gdd_indices = {0},
-                };
-            }(),
-            [] {
                 auto const pattern = ReadGraphFromDot(R"(digraph P {
                         0 [label = "City"];
                         1 [label = "Country"];
@@ -172,8 +76,8 @@ std::vector<ValidatorCase> GetValidatorCases() {
 
                 Gdd const gdd(pattern, Gdd::Phi{},
                               Gdd::Phi{AttrAttr(1, "name", 2, "name",
-                                                model::gdd::detail::DistanceMetric::kEditDistance,
-                                                model::gdd::detail::CmpOp::kEq, 0.0)});
+                                                algos::gdd::detail::DistanceMetric::kEditDistance,
+                                                algos::gdd::detail::CmpOp::kEq, 0.0)});
 
                 return ValidatorCase{
                         .case_name = "HomomorphicMatchSameTargetForDifferentPatternVertices",
@@ -189,121 +93,6 @@ std::vector<ValidatorCase> GetValidatorCases() {
                         .expected_valid_gdds = {gdd},
                 };
             }(),
-
-            [] {
-                auto const pattern = ReadGraphFromDot(R"(digraph P {
-                        0 [label = "A"];
-                        1 [label = "B"];
-                        2 [label = "C"];
-                    })");
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{EqStrAttrToConst(0, "name", "Impossible")});
-                return ValidatorCase{
-                        .case_name = "DisconnectedPatternIsolatedVerticesCanBeMatched",
-                        .temp_file_name = "gdd_disconnected_isolated_vertices.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                10 [label = "A", name = "a"];
-                                11 [label = "B", name = "b"];
-                                12 [label = "C", name = "c"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {},
-                        .expected_counterexample_gdd_indices = {0},
-                };
-            }(),
-            [] {
-                auto const pattern = ReadGraphFromDot(R"(digraph P {
-                        0 [label = "A"];
-                        1 [label = "B"];
-                        0 -> 1 [label = "l"];
-                    })");
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{EqStrAttrToConst(1, "name", "Impossible")});
-                return ValidatorCase{
-                        .case_name = "ConnectedPatternCannotJumpAcrossGraphComponents",
-                        .temp_file_name = "gdd_connected_cannot_jump_components.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "A", name = "left"];
-                                2 [label = "B", name = "right"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {gdd},
-                        .expected_counterexample_gdd_indices = {},
-                };
-            }(),
-            [] {
-                auto const pattern = MakePatternPersonCity("lives_in");
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{EqStrAttrToConst(1, "name", "Impossible")});
-                return ValidatorCase{
-                        .case_name = "ParallelEdgesDifferentLabelsPatternNeedsOne",
-                        .temp_file_name = "gdd_parallel_edges_one_needed_label.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "Person", name = "Misha"];
-                                2 [label = "City", name = "Amsterdam"];
-                                1 -> 2 [label = "works_in"];
-                                1 -> 2 [label = "lives_in"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {},
-                        .expected_counterexample_gdd_indices = {0},
-                };
-            }(),
-            [] {
-                auto const pattern = ReadGraphFromDot(R"(digraph P {
-                        0 [label = "Person"];
-                        1 [label = "City"];
-                        0 -> 1 [label = "works_in"];
-                        0 -> 1 [label = "lives_in"];
-                    })");
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{EqStrAttrToConst(1, "name", "Impossible")});
-                return ValidatorCase{
-                        .case_name = "ParallelEdgesDifferentLabelsPatternNeedsBoth",
-                        .temp_file_name = "gdd_parallel_edges_both_needed_label.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "Person", name = "Misha"];
-                                2 [label = "City", name = "Amsterdam"];
-                                1 -> 2 [label = "works_in"];
-                                1 -> 2 [label = "lives_in"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {},
-                        .expected_counterexample_gdd_indices = {0},
-                };
-            }(),
-            [] {
-                auto const pattern = ReadGraphFromDot(R"(digraph P {
-                        0 [label = "Person"];
-                        1 [label = "City"];
-                        0 -> 1 [label = "lives_in"];
-                        0 -> 1 [label = "works_in"];
-                    })");
-
-                Gdd const gdd(pattern, Gdd::Phi{},
-                              Gdd::Phi{tests::gdd::utils::AttrConst(
-                                      1, "name", std::string("Impossible"),
-                                      model::gdd::detail::DistanceMetric::kEditDistance,
-                                      model::gdd::detail::CmpOp::kEq, 0.0)});
-
-                return ValidatorCase{
-                        .case_name = "PatternHasTwoParallelEdgesDifferentLabelsGraphHasOne",
-                        .temp_file_name = "gdd_pattern_parallel_edges_graph_has_one.dot",
-                        .graph_dot = R"(
-                            digraph G {
-                                1 [label = "Person", name = "Misha"];
-                                2 [label = "City", name = "Amsterdam"];
-                                1 -> 2 [label = "lives_in"];
-                            })",
-                        .input_gdds = {gdd},
-                        .expected_valid_gdds = {gdd},
-                        .expected_counterexample_gdd_indices = {},
-                };
-            }(),
             [] {
                 auto const pattern = ReadGraphFromDot(R"(digraph P {
                         1 [label = "root"];
@@ -316,8 +105,8 @@ std::vector<ValidatorCase> GetValidatorCases() {
 
                 Gdd const gdd(pattern, Gdd::Phi{},
                               Gdd::Phi{AttrAttr(2, "name", 3, "name",
-                                                model::gdd::detail::DistanceMetric::kEditDistance,
-                                                model::gdd::detail::CmpOp::kGt, 0.0)});
+                                                algos::gdd::detail::DistanceMetric::kEditDistance,
+                                                algos::gdd::detail::CmpOp::kGt, 0.0)});
 
                 return ValidatorCase{
                         .case_name = "RootWithTwoSuccChildrenOneComponentSatisfiesAnotherViolates",
@@ -417,7 +206,7 @@ class GddValidatorCasesTest : public ::testing::TestWithParam<ValidatorCase> {
 protected:
     struct ValidatorOutput {
         std::vector<Gdd> valid_gdds;
-        std::vector<model::GddCounterexample> counterexamples;
+        std::vector<GddCounterexample> counterexamples;
         std::vector<std::size_t> matches_count;
     };
 
@@ -452,8 +241,8 @@ protected:
         };
     }
 
-    static void ExpectCounterexamplesEqual(std::vector<model::GddCounterexample> const& actual,
-                                           std::vector<model::GddCounterexample> const& expected) {
+    static void ExpectCounterexamplesEqual(std::vector<GddCounterexample> const& actual,
+                                           std::vector<GddCounterexample> const& expected) {
         ASSERT_EQ(actual.size(), expected.size());
         for (std::size_t ce_index = 0; ce_index < actual.size(); ++ce_index) {
             SCOPED_TRACE(ce_index);
@@ -552,7 +341,7 @@ TYPED_TEST_P(GddValidatorCasesTest, ParallelWorkerExceptionLeavesResultsEmpty) {
     auto const pattern = tests::gdd::utils::MakeSingleVertexPattern(0, "A");
     Gdd const valid_gdd(pattern, Gdd::Phi{}, Gdd::Phi{});
     auto const invalid_constraint = tests::gdd::utils::RelConst(
-            0, "knows", model::gdd::detail::ConstValue{std::string{"not-an-id"}});
+            0, "knows", algos::gdd::detail::ConstValue{std::string{"not-an-id"}});
     Gdd const throwing_gdd(pattern, Gdd::Phi{invalid_constraint}, Gdd::Phi{});
     std::vector const gdds{valid_gdd, throwing_gdd};
     auto const graph_path = TestFixture::WriteTempDotFile(

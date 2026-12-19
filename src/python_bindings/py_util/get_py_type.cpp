@@ -131,10 +131,12 @@ py::tuple GetPyType(std::type_index type_index) {
                  return MakeTypeTuple(&PyList_Type,
                                       py::type::of<algos::md::ColumnSimilarityClassifier>());
              }},
-            {typeid(std::vector<model::Gdd>),
-             [] { return MakeTypeTuple(&PyList_Type, py::type::of<model::Gdd>()); }},
-            {typeid(std::vector<model::GddCounterexample>),
-             [] { return MakeTypeTuple(&PyList_Type, py::type::of<model::GddCounterexample>()); }},
+            {typeid(std::vector<algos::gdd::Gdd>),
+             [] { return MakeTypeTuple(&PyList_Type, py::type::of<algos::gdd::Gdd>()); }},
+            {typeid(std::vector<algos::gdd::GddCounterexample>),
+             [] {
+                 return MakeTypeTuple(&PyList_Type, py::type::of<algos::gdd::GddCounterexample>());
+             }},
             kPyTypePair<std::filesystem::path, &PyUnicode_Type>,
             kPyTypePair<std::vector<std::filesystem::path>, &PyList_Type, &PyUnicode_Type>,
             kPyTypePair<std::unordered_set<size_t>, &PySet_Type, &PyLong_Type>,

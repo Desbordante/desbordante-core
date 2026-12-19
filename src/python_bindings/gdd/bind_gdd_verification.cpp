@@ -31,17 +31,17 @@ struct Overloaded : Ts... {
 template <class... Ts>
 Overloaded(Ts...) -> Overloaded<Ts...>;
 
-std::string Repr(model::gdd::detail::AttrTag const& tag) {
+std::string Repr(algos::gdd::detail::AttrTag const& tag) {
     return "AttrTag(name='" + tag.name + "')";
 }
 
-std::string Repr(model::gdd::detail::RelTag const& tag) {
+std::string Repr(algos::gdd::detail::RelTag const& tag) {
     return "RelTag(name='" + tag.name + "')";
 }
 
-std::string Repr(model::gdd::detail::GddToken const& token) {
-    using model::gdd::detail::AttrTag;
-    using model::gdd::detail::RelTag;
+std::string Repr(algos::gdd::detail::GddToken const& token) {
+    using algos::gdd::detail::AttrTag;
+    using algos::gdd::detail::RelTag;
 
     std::string const field_repr = std::visit(Overloaded{
                                                       [](AttrTag const& tag) { return Repr(tag); },
@@ -53,8 +53,8 @@ std::string Repr(model::gdd::detail::GddToken const& token) {
            ", field=" + field_repr + ")";
 }
 
-std::string Repr(model::gdd::detail::ConstValue const& value) {
-    using model::gdd::detail::ConstValue;
+std::string Repr(algos::gdd::detail::ConstValue const& value) {
+    using algos::gdd::detail::ConstValue;
 
     return std::visit(
             Overloaded{
@@ -65,9 +65,9 @@ std::string Repr(model::gdd::detail::ConstValue const& value) {
             value);
 }
 
-std::string Repr(model::gdd::detail::DistanceOperand const& operand) {
-    using model::gdd::detail::ConstValue;
-    using model::gdd::detail::GddToken;
+std::string Repr(algos::gdd::detail::DistanceOperand const& operand) {
+    using algos::gdd::detail::ConstValue;
+    using algos::gdd::detail::GddToken;
 
     return std::visit(Overloaded{
                               [](GddToken const& token) { return Repr(token); },
@@ -76,8 +76,8 @@ std::string Repr(model::gdd::detail::DistanceOperand const& operand) {
                       operand);
 }
 
-std::string Repr(model::gdd::detail::DistanceMetric metric) {
-    using model::gdd::detail::DistanceMetric;
+std::string Repr(algos::gdd::detail::DistanceMetric metric) {
+    using algos::gdd::detail::DistanceMetric;
 
     switch (metric) {
         case DistanceMetric::kAbsDiff:
@@ -88,8 +88,8 @@ std::string Repr(model::gdd::detail::DistanceMetric metric) {
     return "DistanceMetric.<unknown>";
 }
 
-std::string Repr(model::gdd::detail::CmpOp op) {
-    using model::gdd::detail::CmpOp;
+std::string Repr(algos::gdd::detail::CmpOp op) {
+    using algos::gdd::detail::CmpOp;
 
     switch (op) {
         case CmpOp::kLe:
@@ -121,7 +121,7 @@ std::string Repr(std::unordered_map<std::string, std::string> const& graph_verte
     return res + "}";
 }
 
-std::string Repr(model::GddCounterexampleVertex const& v) {
+std::string Repr(algos::gdd::GddCounterexampleVertex const& v) {
     return "GddCounterexampleVertex(graph_vertex_id=" + std::to_string(v.graph_vertex_id) +
            ", graph_vertex_label=" + v.graph_vertex_label +
            ", pattern_vertex_id=" + std::to_string(v.pattern_vertex_id) +
@@ -129,7 +129,7 @@ std::string Repr(model::GddCounterexampleVertex const& v) {
            ", graph_vertex_attributes=" + Repr(v.graph_vertex_attributes) + ")";
 }
 
-std::string Repr(model::GddCounterexample const& ce) {
+std::string Repr(algos::gdd::GddCounterexample const& ce) {
     std::string res = "GddCounterexample(gdd_index=" + std::to_string(ce.gdd_index) + ", match={";
     std::size_t i = 0;
     for (auto const& v : ce.match) {
@@ -149,19 +149,19 @@ void BindGddVerification(pybind11::module_& main_module) {
     using algos::GddValidator;
     using algos::NaiveGddValidator;
     using algos::WcojGddValidator;
-    using model::Gdd;
-    using model::GddCounterexample;
-    using model::GddCounterexampleVertex;
-    using model::gdd::graph_t;
-    using model::gdd::detail::AttrTag;
-    using model::gdd::detail::CmpOp;
-    using model::gdd::detail::ConstValue;
-    using model::gdd::detail::DistanceConstraint;
-    using model::gdd::detail::DistanceMetric;
-    using model::gdd::detail::DistanceOperand;
-    using model::gdd::detail::GddToken;
-    using model::gdd::detail::RelTag;
-    using model::gdd::detail::TokenField;
+    using algos::gdd::Gdd;
+    using algos::gdd::GddCounterexample;
+    using algos::gdd::GddCounterexampleVertex;
+    using algos::gdd::Graph;
+    using algos::gdd::detail::AttrTag;
+    using algos::gdd::detail::CmpOp;
+    using algos::gdd::detail::ConstValue;
+    using algos::gdd::detail::DistanceConstraint;
+    using algos::gdd::detail::DistanceMetric;
+    using algos::gdd::detail::DistanceOperand;
+    using algos::gdd::detail::GddToken;
+    using algos::gdd::detail::RelTag;
+    using algos::gdd::detail::TokenField;
     using py::literals::operator""_a;
 
     auto gdd_module = main_module.def_submodule("gdd");
@@ -486,7 +486,7 @@ void BindGddVerification(pybind11::module_& main_module) {
             .def(py::init([](std::string const& pattern_dot, std::vector<DistanceConstraint> lhs,
                              std::vector<DistanceConstraint> rhs) {
                      std::stringstream ss(pattern_dot);
-                     graph_t pattern = parser::graph_parser::gdd::ReadGraph(ss);
+                     Graph pattern = parser::graph_parser::gdd::ReadGraph(ss);
                      return Gdd(std::move(pattern), std::move(lhs), std::move(rhs));
                  }),
                  "pattern_dot"_a, "lhs"_a, "rhs"_a)
@@ -506,7 +506,7 @@ void BindGddVerification(pybind11::module_& main_module) {
             [](std::string const& pattern_dot, std::vector<DistanceConstraint> lhs,
                std::vector<DistanceConstraint> rhs) {
                 std::stringstream ss(pattern_dot);
-                graph_t pattern = parser::graph_parser::gdd::ReadGraph(ss);
+                Graph pattern = parser::graph_parser::gdd::ReadGraph(ss);
                 return Gdd(std::move(pattern), std::move(lhs), std::move(rhs));
             },
             "pattern_dot"_a, "lhs"_a, "rhs"_a);
@@ -515,7 +515,7 @@ void BindGddVerification(pybind11::module_& main_module) {
             "GddFromDotFile",
             [](std::filesystem::path const& pattern_dot_file, std::vector<DistanceConstraint> lhs,
                std::vector<DistanceConstraint> rhs) {
-                graph_t pattern = parser::graph_parser::gdd::ReadGraph(pattern_dot_file);
+                Graph pattern = parser::graph_parser::gdd::ReadGraph(pattern_dot_file);
                 return Gdd(std::move(pattern), std::move(lhs), std::move(rhs));
             },
             "pattern_dot_file"_a, "lhs"_a, "rhs"_a);
