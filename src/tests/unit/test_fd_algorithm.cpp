@@ -7,6 +7,7 @@
 #include "core/algorithms/fd/dfd/dfd.h"
 #include "core/algorithms/fd/fastfds/fastfds.h"
 #include "core/algorithms/fd/fdep/fdep.h"
+#include "core/algorithms/fd/fdhits/fdhits.h"
 #include "core/algorithms/fd/fun/fun.h"
 #include "core/algorithms/fd/hyfd/hyfd.h"
 #include "core/algorithms/fd/pyro/pyro.h"
@@ -149,8 +150,9 @@ REGISTER_TYPED_TEST_SUITE_P(AlgorithmTest, ThrowsOnEmpty, ReturnsEmptyOnSingleNo
                             HeavyDatasetsConsistentHash, ConsistentRepeatedExecution,
                             MaxLHSOptionWork);
 
-using Algorithms = ::testing::Types<algos::Pyro, algos::FastFDs, algos::DFD, algos::Depminer,
-                                    algos::FDep, algos::FUN, algos::hyfd::HyFD>;
+using Algorithms =
+        ::testing::Types<algos::Pyro, algos::FastFDs, algos::DFD, algos::Depminer, algos::FDep,
+                         algos::FUN, algos::hyfd::HyFD, algos::fd::fdhits::FDHits>;
 INSTANTIATE_TYPED_TEST_SUITE_P(AlgorithmTest, AlgorithmTest, Algorithms);
 
 }  // namespace tests
