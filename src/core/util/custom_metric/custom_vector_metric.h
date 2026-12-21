@@ -82,18 +82,6 @@ public:
 /// Uses euclidean metric and default metrics for individual coordinates.
 /// Works only with metrizable types
 class DefaultCustomVectorMetric : public ICustomVectorMetric {
-private:
-    static model::IMetrizableType const* ConvertType(model::Type const* type) {
-        auto const* metr_type = dynamic_cast<model::IMetrizableType const*>(type);
-        if (!metr_type) {
-            std::ostringstream msg;
-            msg << "Cannot use default metric, because column type " << type->ToString()
-                << " is not metrizable. Consider defining custom metric";
-            throw config::ConfigurationError(msg.str());
-        }
-        return metr_type;
-    }
-
 public:
     class TypedMetric : public ITypedMetric {
     private:
@@ -126,7 +114,7 @@ public:
             double result = 0;
             for (std::size_t i = 0; i < types_.size(); ++i) {
                 if (a[i] && b[i]) {
-                    double dist = ConvertType(types_[i])->Dist(a[i], b[i]);
+                    double dist = types_[i]->Dist(a[i], b[i]);
                     result += dist * dist;
                 }
             }
