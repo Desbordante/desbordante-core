@@ -669,6 +669,29 @@ desbordante_add_test(
     ${DESBORDANTE_PREFIX}::model::types
 )
 
+# --- Pattern FD ---
+desbordante_add_test(
+    pattern_fd.pattern SRCS test_pattern_fd_pattern.cpp LIBS
+    ${DESBORDANTE_PREFIX}::pattern_fd::model
+)
+
+desbordante_add_test(
+    pattern_fd.validation SRCS test_pattern_fd_capture_validation.cpp LIBS
+    ${DESBORDANTE_PREFIX}::pattern_fd::model
+)
+
+desbordante_add_test(
+    pattern_fd.verifier
+    SRCS
+    test_pattern_fd_verifier.cpp
+    LIBS
+    ${DESBORDANTE_PREFIX}::pattern_fd::verifier
+    ${DESBORDANTE_PREFIX}::testlib::common
+    ${DESBORDANTE_PREFIX}::algos
+    spdlog::spdlog_header_only
+    Boost::headers
+)
+
 # --- Static map ---
 desbordante_add_test(
     static_map SRCS test_static_map.cpp LIBS ${DESBORDANTE_PREFIX}::testlib::common

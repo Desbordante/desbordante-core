@@ -126,6 +126,12 @@ constexpr auto kMaxDelta = "max_delta";
 constexpr auto kMinDelta = "min_delta";
 constexpr auto kMaxEpsilon = "max_epsilon";
 constexpr auto kMinEpsilon = "min_epsilon";
+// Pattern FD verifier
+constexpr auto kPatternFDRule = "pattern_fd";
+constexpr auto kCheckCaptureAmbiguity = "check_capture_ambiguity";
+constexpr auto kMinPatternFDCoverage = "min_pattern_fd_coverage";
+constexpr auto kMinPatternInclusion = "min_pattern_inclusion";
+constexpr auto kMaxRhsDeviation = "max_rhs_deviation";
 // Pyro
 constexpr auto kCustomRandom = "custom_random_seed";
 // Spider
