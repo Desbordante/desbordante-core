@@ -113,13 +113,20 @@ model::TimedUtilityEventSet FileUtilitySequenceParser::GetNext() {
 
     std::vector<model::UtilityEvent> utility_events;
     utility_events.reserve(event_tokens.size());
+    model::Utility sum_utility = 0;
     for (size_t i = 0; i < event_tokens.size(); ++i) {
         model::Event const event = ParseUnsigned(event_tokens[i], "event");
         model::Utility const utility = ParseUnsigned(utility_tokens[i], "utility");
+        sum_utility += utility;
         utility_events.emplace_back(event, utility);
     }
 
     model::Utility const total_utility = ParseUnsigned(Trim(fields[1]), "total utility");
+    if (total_utility != sum_utility) {
+        throw std::runtime_error("Line " + std::to_string(line_number) + ": total utility " +
+                                 std::to_string(total_utility) +
+                                 " does not match sum of utilities " + std::to_string(sum_utility));
+    }
     model::Timestamp const timestamp = line_number;
 
     ++current_line_number_;
