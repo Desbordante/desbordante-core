@@ -126,6 +126,18 @@ desbordante_add_test(
     gmock
 )
 
+# --- Utility sequence parser ---
+desbordante_add_test(
+    utilitysequence.parser
+    SRCS
+    test_utility_sequence_parser.cpp
+    LIBS
+    ${DESBORDANTE_PREFIX}::parser::utilitysequence
+    ${DESBORDANTE_PREFIX}::model::sequence
+    ${DESBORDANTE_PREFIX}::testlib::common
+    Boost::headers
+)
+
 # --- DataStats ---
 desbordante_add_test(
     datastats
