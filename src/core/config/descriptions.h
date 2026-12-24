@@ -195,6 +195,20 @@ constexpr auto kDMaxDelta =
 constexpr auto kDMinDelta =
         "Minimal value of delta, which is a probability at which values satisfy the dependency "
         "(default is 0 if min_eps or max_eps is passed, 0.9 otherwise).";
+// Pattern FD verifier
+constexpr auto kDPatternFDRule = "Pattern functional dependency to verify.";
+constexpr auto kDCheckCaptureAmbiguity =
+        "Reject the rule if an LHS or RHS pattern can capture different text from the same "
+        "value in its column. Disabled by default.";
+constexpr auto kDMinPatternFDCoverage =
+        "Minimum number of distinct records matching any tableau LHS. Must be positive and "
+        "at most the number of data rows (default is 1).";
+constexpr auto kDMinPatternInclusion =
+        "Minimum number of LHS matches required for each tableau row. Must be positive and "
+        "at most the number of data rows (default is 1).";
+constexpr auto kDMaxRhsDeviation =
+        "Maximum allowed fraction of LHS matches to remove in each tableau row so that the full "
+        "RHS matches and agrees within each LHS group.";
 // Pyro
 constexpr auto kDCustomRandom =
         "seed for the custom random generator. Used for consistency of results across platforms.";

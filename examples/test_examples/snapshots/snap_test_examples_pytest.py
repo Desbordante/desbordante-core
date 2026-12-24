@@ -7130,6 +7130,483 @@ Now that you have completed all basic examples, you can continue with the advanc
 This example demonstrates how to define and use a Custom domain.
 '''
 
+snapshots['test_example[basic/verifying_pattern_fd.py-None-verifying_pattern_fd_output] verifying_pattern_fd_output'] = '''================================================================================
+\x1b[1;36mVerifying Pattern Functional Dependencies\x1b[0m
+================================================================================
+In this example, we'll explore pattern functional dependencies (Pattern FDs) as
+defined in the paper "Pattern Functional Dependencies for Data Cleaning" [1].
+
+We'll cover pattern syntax, how to build patterns, and the metrics used to
+verify Pattern FDs. Using a dataset of business licenses, we'll explore
+different ways to use patterns, define and verify dependencies, interpret the
+results, and identify possible errors in the data.
+
+================================================================================
+\x1b[1;36mBasic definitions\x1b[0m
+================================================================================
+Consider a dataset of five licenses from two cities.
++-----+--------+---------------+-------------------+
+|   # | City   | Office Code   | Licensee Number   |
+|-----+--------+---------------+-------------------|
+|   1 | BOSTON | ER-01         | BOSLIC855         |
+|   2 | BOSTON | ER-01         | BOSLIC861         |
+|   3 | DENVER | WR-01         | DENLIC021         |
+|   4 | DENVER | WR-02         | DENLIC006         |
+|   5 | DENVER | WR-X          | DENLC002          |
++-----+--------+---------------+-------------------+
+
+\x1b[1;33m>>> Definition 1 (pattern) [1].\x1b[0m
+A pattern is a sequence of literals and character classes that describes the
+format of a whole cell. A literal matches itself. A character class matches one
+byte from a set. Use {n}, + or * to repeat the preceding literal, class or
+parenthesized group.
+
+Pattern syntax in the verifier
++------------+-----------------------------------+-----------------+
+| Fragment   | Meaning                           | Example match   |
+|------------+-----------------------------------+-----------------|
+| ER         | Literal text                      | ER              |
+| \\+         | Escape + to match it literally    | +               |
+| \\LU        | One uppercase ASCII letter        | B               |
+| \\LL        | One lowercase ASCII letter        | b               |
+| \\D         | One digit from 0 to 9             | 8               |
+| \\S         | One byte outside A-Z, a-z and 0-9 | -               |
+| \\A         | Any one byte                      | R               |
+| \\D{3}      | Exactly three digits              | 855             |
+| \\LU+       | One or more uppercase letters     | BOSLIC          |
+| \\D*        | Zero or more digits               | "" or 855       |
+| (AB){2}    | Two repetitions of the group AB   | ABAB            |
++------------+-----------------------------------+-----------------+
+
+To match six uppercase letters followed by three digits, combine \\LU{6} and
+\\D{3}. Four of the five license numbers match \\LU{6}\\D{3}.
+
+\x1b[1;33m>>> Definition 2 (constrained pattern) [1].\x1b[0m
+A constrained pattern also specifies which part of a matching value to compare.
+In pfd.Pattern, mark this part (the capture) with exactly one pair of angle
+brackets <...>. For BOSLIC855, <\\LU{6}>\\D{3} captures BOSLIC, while
+\\LU{6}<\\D{3}> captures 855.
+
+A capture is possible only if the entire cell matches the pattern. In row 5,
+DENLC002 ends in 002, which matches \\D{3}. However, the five letters DENLC do
+not match \\LU{6}, so neither pattern produces a capture. A wildcard (⊥) matches
+and captures the entire cell.
+
+\x1b[1;33m>>> Ambiguous captures\x1b[0m
+What if we write <\\LU+>\\LU*\\D{3} instead of fixing the prefix length? \\LU+
+matches one or more uppercase letters, and \\LU* matches zero or more. For
+BOSLIC855, the pattern can capture B and leave OSLIC for \\LU*, or capture all of
+BOSLIC and leave \\LU* empty.
+
+is_ambiguous() checks whether any input can produce different captures.
+is_ambiguous_for(value) checks just the given value.
+
+  pfd.Pattern(r"<\\LU+>\\LU*\\D{3}").is_ambiguous()                = True
+  pfd.Pattern(r"<\\LU+>\\LU*\\D{3}").is_ambiguous_for('BOSLIC855') = True
+
+By default, + and * repeat the preceding atom or group as many times as possible
+while allowing the rest of the pattern to match. Here that gives BOSLIC. The
+fixed length in <\\LU{6}>\\D{3} makes the capture unambiguous.
+
+  pfd.Pattern(r"<\\LU{6}>\\D{3}").is_ambiguous()                = False
+  pfd.Pattern(r"<\\LU{6}>\\D{3}").is_ambiguous_for('BOSLIC855') = False
+
+\x1b[1;33m>>> Definition 3 (FD).\x1b[0m
+A functional dependency X -> Y holds if rows that agree on X (the left-hand
+side, or LHS) also agree on Y (the right-hand side, or RHS).
+
+\x1b[1;33m>>> Example\x1b[0m
+The FD [City, Office Code] -> [Licensee Number] does not hold. Rows 1 and 2 have
+the same city (BOSTON) and office code (ER-01), but their license numbers differ
+(BOSLIC855 and BOSLIC861).
+
+\x1b[1;33m>>> Definition 4 (Pattern FD) [1].\x1b[0m
+A Pattern FD combines an embedded FD X -> Y with a table of constrained patterns
+called a tableau. Each tableau row applies only to records that match all its
+LHS patterns. The Pattern FD holds if, for every tableau row, these records
+match all RHS patterns and records with the same LHS captures have the same RHS
+captures.
+
+If all constrained parts in a tableau row are constants, we can check each
+record individually. Every record that matches the LHS must also match the RHS.
+
+\x1b[1;33m>>> Example\x1b[0m
+Embedded FD  [City, Office Code] -> [Licensee Number]
++---------------+--------+----------------+-------------------+
+|   Tableau row | City   | Office Code    | Licensee Number   |
+|---------------+--------+----------------+-------------------|
+|             0 | ⊥      | <\\LU{2}>-\\D{2} | <\\LU{6}>\\D{3}     |
++---------------+--------+----------------+-------------------+
+
+On the LHS, ⊥ captures the entire city name. The pattern <\\LU{2}>-\\D{2} requires
+two uppercase letters, a hyphen and two digits, and captures only the letters.
+On the RHS, <\\LU{6}>\\D{3} captures the six-letter license prefix.
+
+Row 5 is excluded because WR-X lacks the two digits required after the hyphen.
+Its license number DENLC002 fails the RHS pattern, but this does not count as a
+violation because the LHS did not match.
+
+Rows 1 and 2 share the LHS captures (BOSTON, ER) and the RHS capture BOSLIC.
+Rows 3 and 4 have different office codes, WR-01 and WR-02, but both yield
+(DENVER, WR) on the LHS and DENLIC on the RHS. The Pattern FD holds.
+
+================================================================================
+\x1b[1;36mVerification metrics\x1b[0m
+================================================================================
+1. LHS coverage - the number of distinct data rows that match all LHS patterns
+of at least one tableau row. Rows 1 through 4 match both LHS patterns. Row 5
+matches only the wildcard on City.
+
+   LHS coverage = 2 + 2 = 4
+
+2. Min inclusion - the smallest number of LHS matches across all tableau rows.
+Our tableau has just one row with four LHS matches.
+
+   Min inclusion = min([4]) = 4
+
+3. Max RHS deviation - the largest deviation across tableau rows. For each
+tableau row, the deviation is the smallest fraction of LHS matches that must be
+removed for the RHS to hold. All four matching records can stay. Row 5 counts
+toward neither the numerator nor the denominator.
+
+   Max RHS deviation = 0 / 4 = 0.00%
+
+Now change only the office code in row 5 from WR-X to WR-03. Row 5 joins the
+(DENVER, WR) group, so its license number is now checked. The Pattern FD does
+not hold because DENLC002 has only five letters before the digits. All five rows
+now match the LHS, and only row 5 fails the RHS. The deviation is 1 / 5 = 20%.
+
+LHS coverage = 5
+min inclusion = 5
+max RHS deviation = 20.00%
+
+================================================================================
+\x1b[1;36mVerification options\x1b[0m
+================================================================================
+Verification thresholds (N is the number of data rows)
++-----------------------------------------+-----------+---------------+
+| Condition                               |   Default | Valid range   |
+|-----------------------------------------+-----------+---------------|
+| LHS coverage >= min_pattern_fd_coverage |         1 | [1, N]        |
+| Min inclusion >= min_pattern_inclusion  |         1 | [1, N]        |
+| Max RHS deviation <= max_rhs_deviation  |         0 | [0, 1]        |
++-----------------------------------------+-----------+---------------+
+
+The boolean option check_capture_ambiguity defaults to False. With
+check_capture_ambiguity=True, the verifier checks both sides of the rule before
+calculating metrics. If a pattern can capture different text from the same value
+in its column, verification stops with a ConfigurationError.
+
+================================================================================
+\x1b[1;36mDataset description\x1b[0m
+================================================================================
+For the following scenarios, we'll use licenses.csv. Each of its 12 rows
+describes one business license. We'll check how license numbers relate to cities
+and ZIP codes. Data rows, columns and tableau rows are numbered from zero.
+
+Business licenses
++-----+-------------------+--------------+-------+
+|   # | Licensee Number   | City         |   Zip |
+|-----+-------------------+--------------+-------|
+|   0 | BBWLHR-856        | ROCKVILLE    | 20852 |
+|   1 | BBWLHR-855        | GAITHERSBURG | 20878 |
+|   2 | BWLCC-021         | GERMANTOWN   | 20901 |
+|   3 | BBWLHR-861        | GAITHERSBURG | 20878 |
+|   4 | BBWLHR-866        | GAITHERSBURG | 20878 |
+|   5 | CBWLC-002         | GERMANTOWN   | 20814 |
+|   6 | BBWLHM-20442      | ROCKVILLE    | 20850 |
+|   7 | CBWLCC-021        | GERMANTOWN   | 20852 |
+|   8 | CBWLCC-006        | GERMANTOWN   | 20874 |
+|   9 | BBWLHR-185        | GAITHERSBURG | 20878 |
+|  10 | CBWLCC-007        | GERMANTOWN   | 20837 |
+|  11 | BBWLHR-187        | GAITHERSBURG | 20878 |
++-----+-------------------+--------------+-------+
+
+================================================================================
+\x1b[1;36mScenario 1. Wildcards on both sides give an ordinary FD\x1b[0m
+================================================================================
+Does the license number determine the city? Pattern.wildcard() on both sides
+makes the verifier compare complete license numbers and city names.
+
+Embedded FD  [Licensee Number] -> [City]
++---------------+-------------------+--------+
+|   Tableau row | Licensee Number   | City   |
+|---------------+-------------------+--------|
+|             0 | ⊥                 | ⊥      |
++---------------+-------------------+--------+
+
+LHS coverage = 12
+min inclusion = 12
+max RHS deviation = 0.00%
+
+The FD holds because every license number is unique. Each group contains just
+one record, so this check tells us little about shared prefixes.
+
+================================================================================
+\x1b[1;36mScenario 2. Does the license prefix determine the city?\x1b[0m
+================================================================================
+We now group licenses by the six letters before the hyphen. For BBWLHR-856,
+<\\LU{6}>-\\D{3} captures BBWLHR. The hyphen and three digits must match but stay
+outside the capture. The wildcard on the RHS lets each prefix have its own city.
+This is a variable Pattern FD.
+
+Embedded FD  [Licensee Number] -> [City]
++---------------+-------------------+--------+
+|   Tableau row | Licensee Number   | City   |
+|---------------+-------------------+--------|
+|             0 | <\\LU{6}>-\\D{3}    | ⊥      |
++---------------+-------------------+--------+
+
+LHS coverage = 9
+min inclusion = 9
+max RHS deviation = 11.11%
+
+Rows 2 and 5 have only five letters and row 6 has five digits. They fail the LHS
+pattern, leaving nine matches. Each highlight shows the entire group involved in
+a conflict, including the rows that agree.
+
+\x1b[1;46m Cluster #1 \x1b[0m  Tableau row 0
++-----+-------------------+--------------+
+|   # | Licensee Number   | City         |
+|-----+-------------------+--------------|
+|   0 | BBWLHR-856        | ROCKVILLE    |
+|   1 | BBWLHR-855        | GAITHERSBURG |
+|   3 | BBWLHR-861        | GAITHERSBURG |
+|   4 | BBWLHR-866        | GAITHERSBURG |
+|   9 | BBWLHR-185        | GAITHERSBURG |
+|  11 | BBWLHR-187        | GAITHERSBURG |
++-----+-------------------+--------------+
+
+The Pattern FD does not hold because five BBWLHR licenses list GAITHERSBURG and
+one lists ROCKVILLE. At most five of these six records can agree on the city, so
+the minimum number of removals is 6 - 5 = 1. Across all nine LHS matches, the
+RHS deviation is 1 / 9 = 11.11%.
+
+If several cities tie for the highest count, keeping the records for any one of
+them gives the same deviation. The verifier uses that count without choosing
+between the tied cities.
+
+\x1b[1;33m>>> Variable-length prefixes\x1b[0m
+Now try <\\LU+>-\\D+ to allow one or more uppercase letters before the hyphen and
+one or more digits after it. Since \\LU+ cannot match the hyphen, the capture
+must end just before it. For BWLCC-021, the only possible capture is BWLCC.
+
+  pfd.Pattern(r"<\\LU+>-\\D+").is_ambiguous()                = False
+  pfd.Pattern(r"<\\LU+>-\\D+").is_ambiguous_for('BWLCC-021') = False
+
+Embedded FD  [Licensee Number] -> [City]
++---------------+-------------------+--------+
+|   Tableau row | Licensee Number   | City   |
+|---------------+-------------------+--------|
+|             0 | <\\LU+>-\\D+        | ⊥      |
++---------------+-------------------+--------+
+
+LHS coverage = 12
+min inclusion = 12
+max RHS deviation = 8.33%
+
+\x1b[1;46m Cluster #1 \x1b[0m  Tableau row 0
++-----+-------------------+--------------+
+|   # | Licensee Number   | City         |
+|-----+-------------------+--------------|
+|   0 | BBWLHR-856        | ROCKVILLE    |
+|   1 | BBWLHR-855        | GAITHERSBURG |
+|   3 | BBWLHR-861        | GAITHERSBURG |
+|   4 | BBWLHR-866        | GAITHERSBURG |
+|   9 | BBWLHR-185        | GAITHERSBURG |
+|  11 | BBWLHR-187        | GAITHERSBURG |
++-----+-------------------+--------------+
+
+The verifier highlights the same six BBWLHR licenses. Rows 2, 5 and 6 now match
+the LHS pattern. Each has a unique prefix and introduces no additional
+violations.
+
+RHS deviation decreases from 1 / 9 (11.11%) to 1 / 12 (8.33%) because coverage
+increases while the original conflict remains unchanged. The Pattern FD still
+does not hold.
+
+================================================================================
+\x1b[1;36mScenario 3. Does the prefix determine both the city and the ZIP code?\x1b[0m
+================================================================================
+Add Zip to the RHS. The wildcard captures the full city name and <\\D{5}>
+captures all five ZIP digits. Each license prefix must now determine a single
+(City, Zip) pair.
+
+Embedded FD  [Licensee Number] -> [City, Zip]
++---------------+-------------------+--------+---------+
+|   Tableau row | Licensee Number   | City   | Zip     |
+|---------------+-------------------+--------+---------|
+|             0 | <\\LU{6}>-\\D{3}    | ⊥      | <\\D{5}> |
++---------------+-------------------+--------+---------+
+
+LHS coverage = 9
+min inclusion = 9
+max RHS deviation = 33.33%
+
+Adding a column to the RHS leaves the LHS matches unchanged. Six BBWLHR and
+three CBWLCC licenses give us a coverage of 6 + 3 = 9. With one tableau row, min
+inclusion is also 9.
+
+\x1b[1;46m Cluster #1 \x1b[0m  Tableau row 0
++-----+-------------------+--------------+-------+
+|   # | Licensee Number   | City         |   Zip |
+|-----+-------------------+--------------+-------|
+|   0 | BBWLHR-856        | ROCKVILLE    | 20852 |
+|   1 | BBWLHR-855        | GAITHERSBURG | 20878 |
+|   3 | BBWLHR-861        | GAITHERSBURG | 20878 |
+|   4 | BBWLHR-866        | GAITHERSBURG | 20878 |
+|   9 | BBWLHR-185        | GAITHERSBURG | 20878 |
+|  11 | BBWLHR-187        | GAITHERSBURG | 20878 |
++-----+-------------------+--------------+-------+
+
+\x1b[1;46m Cluster #2 \x1b[0m  Tableau row 0
++-----+-------------------+------------+-------+
+|   # | Licensee Number   | City       |   Zip |
+|-----+-------------------+------------+-------|
+|   7 | CBWLCC-021        | GERMANTOWN | 20852 |
+|   8 | CBWLCC-006        | GERMANTOWN | 20874 |
+|  10 | CBWLCC-007        | GERMANTOWN | 20837 |
++-----+-------------------+------------+-------+
+
+For each prefix, the verifier counts how often each (City, Zip) pair occurs. The
+most frequent pair tells us how many rows we can keep.
+
+For BBWLHR, five rows share (GAITHERSBURG, 20878). Row 0 differs in both city
+and ZIP code. Removing it resolves both differences at once.
+
+For CBWLCC, all three rows list GERMANTOWN, but each has a different ZIP code.
+Each pair occurs once, so we can keep any one row and must remove the other two.
+
+  BBWLHR    6 - 5 = 1 row to remove
+  CBWLCC    3 - 1 = 2 rows to remove
+  Max RHS deviation = (1 + 2) / 9 = 33.33%
+
+The Pattern FD does not hold. Adding Zip raises the deviation from 11.11% to
+33.33%. A city can have several ZIP codes, so the extra conflicts may mean the
+rule is too strict.
+
+================================================================================
+\x1b[1;36mScenario 4. Check the expected prefix for each city\x1b[0m
+================================================================================
+Suppose GAITHERSBURG requires BBWLHR and GERMANTOWN requires CBWLCC, each
+followed by a hyphen and three digits. We can check both requirements in one
+constant Pattern FD. Each tableau row specifies a fixed RHS capture.
+
+Embedded FD  [City] -> [Licensee Number]
++---------------+----------------+-------------------+
+|   Tableau row | City           | Licensee Number   |
+|---------------+----------------+-------------------|
+|             0 | <GAITHERSBURG> | <BBWLHR>-\\D{3}    |
+|             1 | <GERMANTOWN>   | <CBWLCC>-\\D{3}    |
++---------------+----------------+-------------------+
+
+LHS coverage = 10
+min inclusion = 5
+max RHS deviation = 40.00%
+
+\x1b[1;46m Cluster #1 \x1b[0m  Tableau row 1
++-----+------------+-------------------+
+|   # | City       | Licensee Number   |
+|-----+------------+-------------------|
+|   2 | GERMANTOWN | BWLCC-021         |
+|   5 | GERMANTOWN | CBWLC-002         |
+|   7 | GERMANTOWN | CBWLCC-021        |
+|   8 | GERMANTOWN | CBWLCC-006        |
+|  10 | GERMANTOWN | CBWLCC-007        |
++-----+------------+-------------------+
+
+Each listed city accounts for five matches. The two ROCKVILLE records fall
+outside the tableau. The Pattern FD does not hold because rows 2 and 5 match
+GERMANTOWN on the LHS but their license numbers fail the RHS pattern.
+
+  GAITHERSBURG    0 / 5 =  0% deviation
+  GERMANTOWN      2 / 5 = 40% deviation
+
+The verifier takes the larger of the two deviations. Pooling both cities would
+give 2 / 10 = 20% and hide the higher rate in GERMANTOWN.
+
+================================================================================
+\x1b[1;36mScenario 5. Relax the threshold, then try a correction\x1b[0m
+================================================================================
+We use three thresholds to set our criteria for accepting a Pattern FD. The
+verifier finds violations and calculates the metrics independently of these
+thresholds. It then compares each metric with its threshold. holds() returns
+True only if all three criteria are met.
+
+With 12 data rows, min_pattern_fd_coverage and min_pattern_inclusion can each
+range from 1 (the default) to 12. We'll require at least ten distinct records
+overall and at least five matches per tableau row. Let's vary only
+max_rhs_deviation and compare the results on the same data.
+
+Effect of the deviation threshold
++-----------+------------+-----------+
+| Allowed   | Observed   | holds()   |
+|-----------+------------+-----------|
+| 20%       | 40%        | False     |
+| 40%       | 40%        | True      |
++-----------+------------+-----------+
+
+Both runs find the same violations in rows 2 and 5 and report an RHS deviation
+of 40%. Raising the limit from 20% to 40% changes only the result of holds().
+
+Suppose the issuer confirms that each number is missing a C. We'll edit a copy
+and check it with zero tolerance.
+
+Illustrative corrections
++-----+------------+-------------+
+|   # | Original   | Corrected   |
+|-----+------------+-------------|
+|   2 | BWLCC-021  | CBWLCC-021  |
+|   5 | CBWLC-002  | CBWLCC-002  |
++-----+------------+-------------+
+
+LHS coverage = 10
+min inclusion = 5
+max RHS deviation = 0.00%
+
+After these corrections, the Pattern FD holds at zero tolerance.
+
+================================================================================
+\x1b[1;36mSummary\x1b[0m
+================================================================================
+We've learned how to define a Pattern FD and interpret the verification results.
+You can now build and verify a rule on your own data.
+
+1. Choose the LHS and RHS columns. Each pattern must match the whole cell. Mark
+the part to compare with <...>. To check the format and capture the full value,
+enclose the entire pattern in angle brackets. For example, <\\D{5}> requires
+exactly five digits and captures all five. Use ⊥ to capture the full value
+without checking its format.
+
+2. Try values that should match and values that should fail. If the length is
+known, use {n}. If you use + or *, check for ambiguous captures with
+is_ambiguous() or test a specific value with is_ambiguous_for(value).
+
+3. Build a pfd.PatternFD and call verify(df, rule) from this example. To check
+for ambiguous captures in your data, pass check_capture_ambiguity=True.
+
+4. Check LHS coverage and min inclusion first. Even a rule with zero RHS
+deviation can miss most of your data.
+
+5. Review the highlighted rows before changing the data. A conflict may reveal a
+data entry error or a rule that is too strict.
+
+================================================================================
+\x1b[1;36mSee also\x1b[0m
+================================================================================
+  * FD and AFD verification   examples/basic/verifying_fd_afd.py
+  * CFD verification          examples/basic/verifying_cfd.py
+  * CIND verification         examples/basic/verifying_cind.py
+
+================================================================================
+\x1b[1;36mReferences\x1b[0m
+================================================================================
+[1] A. Qahtan, N. Tang, M. Ouzzani, Y. Cao and M. Stonebraker. Pattern
+Functional Dependencies for Data Cleaning. PVLDB, 2020.
+
+    https://www.vldb.org/pvldb/vol13/p684-qahtan.pdf
+'''
+
 snapshots['test_example[basic/verifying_pfd.py-None-verifying_pfd_output] verifying_pfd_output'] = '''Dataset: examples/datasets/glitchy_sensor_2.csv
     Id DeviceId  Data
 0    1      D-1  1001
