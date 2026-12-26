@@ -39,12 +39,13 @@ concurrency:
   
 jobs:
   run_tests:
-    name: Run core-tests on ${{ matrix.system.os }} with ${{ matrix.system.toolset }}, ${{ matrix.cfg.PRESET }}
+    name: Run core-tests on ${{ matrix.system.os }} with ${{ matrix.system.toolset }}, ${{ matrix.cfg.PRESET }}${{ matrix.native == 'ON' && ' (native)' || '' }}
     continue-on-error: true
     strategy:
       matrix:
         system:
-          - os: ubuntu-latest
+          - &linux-gcc
+            os: ubuntu-latest
             toolset: gcc
             env: CXX=g++-14
 
@@ -75,6 +76,13 @@ jobs:
           - { PRESET: asan, CMAKE_OPTS : '-DDESBORDANTE_CI_REDUCED_DEBUG_INFO=ON' }
           - { PRESET: ubsan, CMAKE_OPTS : '-DCMAKE_CXX_FLAGS_DEBUG="-O1" -DDESBORDANTE_CI_REDUCED_DEBUG_INFO=ON' }
 
+        # Share cached objects across runner CPUs, but keep one native build for coverage.
+        native: ['OFF']
+        include:
+          - system: *linux-gcc
+            cfg: { PRESET: release }
+            native: 'ON'
+
     runs-on: ${{ matrix.system.os }}
     steps:
       - uses: actions/checkout@v6
@@ -83,13 +91,14 @@ jobs:
         with:
           os: ${{ matrix.system.os }}
           toolset: ${{ matrix.system.toolset }}
+          ccache-key: core-${{ matrix.system.os }}-${{ matrix.system.toolset }}-${{ matrix.cfg.PRESET }}-native-${{ matrix.native }}
       - name: Build
         shell: bash
         run: |
           export ${{ matrix.system.env }}
 
           cmake --version
-          cmake --preset ${{ matrix.cfg.PRESET }} ${{ matrix.cfg.CMAKE_OPTS }}
+          cmake --preset ${{ matrix.cfg.PRESET }} ${{ matrix.cfg.CMAKE_OPTS }} -DDESBORDANTE_BUILD_NATIVE=${{ matrix.native }}
           cmake --build --preset ${{ matrix.cfg.PRESET }}
       - name: Test
         shell: bash
