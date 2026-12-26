@@ -380,6 +380,13 @@ log = logging.getLogger("desbordante")
 log.setLevel(logging.INFO) # Or logging.DEBUG, logging.TRACE, etc.
 ```
 
+#### Compiler caching
+
+To use an installed ccache locally, add `-DCMAKE_CXX_COMPILER_LAUNCHER=ccache` when
+configuring with CMake. Use ccache 4.12 or newer when caching builds with `-march=native`.
+Run `ccache -c` to trim the cache to its configured limits or `ccache -C` to clear it.
+To disable the launcher for an existing build, reconfigure with `-DCMAKE_CXX_COMPILER_LAUNCHER=`.
+
 ## Troubleshooting
 
 ### No type hints in IDE
