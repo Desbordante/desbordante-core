@@ -20,17 +20,18 @@ namespace clang::tidy::misc {
 class DesbordanteModule : public ClangTidyModule {
 public:
     void addCheckFactories(ClangTidyCheckFactories& factories) override {
-        factories.registerCheck<MakeAutoCheck>("desbordante.MakeAuto");
-        factories.registerCheck<WhileNotForCheck>("desbordante.WhileNotFor");
+        factories.registerCheck<MakeAutoCheck>("desbordante.ObviousTypeNoAuto");
+        factories.registerCheck<WhileNotForCheck>("desbordante.ConditionOnlyFor");
         factories.registerCheck<ExplicitLambdaCapturesCheck>("desbordante.ExplicitLambdaCaptures");
         factories.registerCheck<ProhibitAtCheck>("desbordante.ProhibitAt");
-        factories.registerCheck<BindCaseCheck>("desbordante.pybind.BindCase");
-        factories.registerCheck<PythonReprCheck>("desbordante.pybind.Repr");
-        factories.registerCheck<BitsetCheck>("desbordante.Bitset");
+        factories.registerCheck<BindCaseCheck>("desbordante.pybind.FollowPythonNamingCase");
+        factories.registerCheck<PythonReprCheck>(
+                "desbordante.pybind.NoPatternStringRepresentation");
+        factories.registerCheck<BitsetCheck>("desbordante.BitsetManualDifference");
         factories.registerCheck<NoHeaderNamespaceImportsCheck>(
                 "desbordante.NoHeaderNamespaceImports");
-        factories.registerCheck<ProjectIncludePathCheck>("desbordante.ProjectIncludePath");
-        factories.registerCheck<LoggingFormatCheck>("desbordante.LoggingFormat");
+        factories.registerCheck<ProjectIncludePathCheck>("desbordante.IncludeFromNotSrc");
+        factories.registerCheck<LoggingFormatCheck>("desbordante.LoggingRuntimeFormatString");
     }
 };
 

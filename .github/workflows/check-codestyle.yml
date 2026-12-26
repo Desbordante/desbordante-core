@@ -76,7 +76,7 @@ jobs:
             cmake --build build/compilecommands --target Desbordante.tidyexts --parallel 2
             plugin=build/compilecommands/src/dev/tidyexts/libDesbordante.tidyexts.so
             checks=$(clang-tidy-21 --load="$plugin" --config-file=.clang-tidy --list-checks)
-            if ! printf '%s\n' "$checks" | grep -Eq '^ *desbordante\.MakeAuto$'; then
+            if ! printf '%s\n' "$checks" | grep -Eq '^ *desbordante\.ObviousTypeNoAuto$'; then
               echo 'tidyexts checks were not registered' >&2
               exit 1
             fi
