@@ -22,6 +22,14 @@ inputs:
     type: string
     default: 'container,thread,graph'
 
+  ccache-key:
+    description: 'Cache key suffix. Leave empty to skip ccache setup.'
+    default: ''
+
+  ccache-save:
+    description: 'Set to false for jobs that should not write the cache. Only main can save it.'
+    default: 'true'
+
 runs:
   using: 'composite'
   steps:
@@ -136,3 +144,40 @@ runs:
       run: brew install boost
       shell: bash
       if: inputs.boost-libraries != '' && inputs.toolset == 'apple-clang'
+
+    - name: Install ccache
+      if: inputs.ccache-key != ''
+      shell: bash
+      run: |
+        # Pin the version and use a static Linux binary so the runner and
+        # manylinux containers can use the same executable via /host.
+        version=4.14.3
+        if [[ "$OS" == ubuntu ]]; then
+          platform=linux-x86_64-musl-static
+          sha256=d8c63ad7be5029fdbea0e326255a07a1618de8dca12809cee0219dbedc74e4de
+        else
+          platform=darwin
+          sha256=a2b2f42ba5c6dda37e8176da64dba698b375f454627fb88909c88024109509e5
+        fi
+
+        release="ccache-$version-$platform"
+        install_dir="$RUNNER_TEMP/ccache-bin"
+        archive="$RUNNER_TEMP/$release.tar.gz"
+        curl -fsSL --retry 3 "https://github.com/ccache/ccache/releases/download/v$version/$release.tar.gz" -o "$archive"
+        mkdir -p "$install_dir" "$RUNNER_TEMP/ccache-cache"
+        tar -xOzf "$archive" "$release/ccache" > "$install_dir/ccache"
+        printf '%s  %s\n' "$sha256" "$install_dir/ccache" | shasum -a 256 -c
+        chmod +x "$install_dir/ccache"
+
+        echo "$install_dir" >> "$GITHUB_PATH"
+        echo "CMAKE_CXX_COMPILER_LAUNCHER=$install_dir/ccache" >> "$GITHUB_ENV"
+        echo "CCACHE_DIR=$RUNNER_TEMP/ccache-cache" >> "$GITHUB_ENV"
+
+    - name: Set up compiler cache
+      if: inputs.ccache-key != ''
+      uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
+      with:
+        install: 'no'
+        key: ${{ runner.arch }}-${{ inputs.ccache-key }}
+        save: ${{ github.ref == 'refs/heads/main' && inputs.ccache-save == 'true' }}
+        evict-old-files: job
