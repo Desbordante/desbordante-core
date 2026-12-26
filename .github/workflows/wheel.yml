@@ -57,7 +57,13 @@ jobs:
             | jq -Rc '{only: ., os: "ubuntu-latest", toolset: "gcc"}' > matrix.jsonl
           cibuildwheel --print-build-identifiers --platform macos --archs arm64 \
             | jq -Rc '{only: ., os: "macos-latest", toolset: "apple-clang"}' >> matrix.jsonl
-          matrix=$(jq -sc . matrix.jsonl)
+          # Python versions share a cache; only one job per key should save it.
+          matrix=$(jq -sc '
+            map(.ccache_key = "wheels-\(.os)-\(.toolset)")
+            | group_by(.ccache_key)
+            | map(.[0].save_cache = true)
+            | flatten(1)
+          ' matrix.jsonl)
           echo "include=$matrix" >> "$GITHUB_OUTPUT"
 
   build-wheels:
@@ -77,6 +83,8 @@ jobs:
           os: ${{ matrix.os }}
           toolset: ${{ matrix.toolset }}
           boost-libraries: ''
+          ccache-key: ${{ matrix.ccache_key }}
+          ccache-save: ${{ github.event_name == 'push' && matrix.save_cache == true }}
 
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.4.0
@@ -91,6 +99,9 @@ jobs:
           CIBW_ENVIRONMENT_LINUX: >
             BOOST_ROOT=/usr
             CXX=g++
+            CMAKE_CXX_COMPILER_LAUNCHER=/host${{ env.CMAKE_CXX_COMPILER_LAUNCHER }}
+            CCACHE_DIR=/host${{ env.CCACHE_DIR }}
+            CCACHE_MAXSIZE=500M
           CIBW_BEFORE_ALL_MACOS: >
             cd lib/boost &&
             ./bootstrap.sh --with-libraries=container,thread,graph &&
@@ -108,6 +119,10 @@ jobs:
             cp {project}/test_input_data/TestWide.csv {project}/src/python_bindings &&
             cd {project}/src/python_bindings &&
             python3 {project}/src/python_bindings/test_bindings.py
+
+      - name: Restore compiler cache ownership
+        if: ${{ !cancelled() && runner.os == 'Linux' && env.CCACHE_DIR != '' }}
+        run: sudo chown -R "$(id -u):$(id -g)" "$CCACHE_DIR"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v6
