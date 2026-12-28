@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <functional>
+#include <type_traits>
 #include <typeindex>
 #include <typeinfo>
 
@@ -36,7 +37,11 @@ public:
           description_(description),
           default_func_(std::move(default_func)) {}
 
-    Option(T* value_ptr, std::string_view name, std::string_view description, T default_value)
+    // type_identity_t<T> makes the last argument non-deduced, so its type doesn't have to be
+    // exactly T. Otherwise calls like Option{&u, ..., 0} (u being unsigned) would try to deduce T =
+    // unsigned from &u and T = int from 0, and fail.
+    Option(T* value_ptr, std::string_view name, std::string_view description,
+           std::type_identity_t<T> default_value)
         : Option(value_ptr, name, description,
                  [default_value = std::move(default_value)]() { return default_value; }) {}
 
