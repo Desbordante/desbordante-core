@@ -46,6 +46,7 @@ CSVConfig const kIowa650k = CreateCsvConfig("iowa650k.csv", ',', true);
 CSVConfig const kIris = CreateCsvConfig("iris.csv", ',', false);
 CSVConfig const kLegacyPayors = CreateCsvConfig("LegacyPayors.csv", '|', true);
 CSVConfig const kLetter = CreateCsvConfig("letter.csv", ',', false);
+CSVConfig const kLicenses = CreateCsvConfig("licenses.csv", ',', true);
 CSVConfig const kLineItem = CreateCsvConfig("LineItem.csv", '|', true);
 CSVConfig const kMixedWithNulls = CreateCsvConfig("MixedWithNulls.csv", ',', true);
 CSVConfig const kMushroom = CreateCsvConfig("cfd_data/mushroom.csv", ',', true);

@@ -24,6 +24,7 @@
 #include "core/algorithms/nar/des/enums.h"
 #include "core/algorithms/od/fastod/od_ordering.h"
 #include "core/algorithms/pac/model/idomain.h"
+#include "core/algorithms/pattern_fd/model/pattern_fd.h"
 #include "core/config/custom_metric/custom_metric/type.h"
 #include "core/config/custom_metric/custom_metrics/type.h"
 #include "core/config/custom_metric/custom_vector_metric/type.h"
@@ -109,6 +110,8 @@ py::tuple GetPyType(std::type_index type_index) {
             kPyTypePair<algos::od::Ordering, &PyUnicode_Type>,
             kPyTypePair<algos::des::DifferentialStrategy, &PyUnicode_Type>,
             kPyTypePair<std::vector<unsigned int>, &PyList_Type, &PyLong_Type>,
+            {typeid(algos::pattern_fd::PatternFD),
+             [] { return MakeTypeTuple(py::type::of<algos::pattern_fd::PatternFD>()); }},
             {typeid(algos::hymd::HyMD::ColumnMatches),
              []() {
                  return MakeTypeTuple(

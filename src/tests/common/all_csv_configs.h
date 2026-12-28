@@ -36,6 +36,7 @@ extern CSVConfig const kIowa650k;
 extern CSVConfig const kIris;
 extern CSVConfig const kLegacyPayors;
 extern CSVConfig const kLetter;
+extern CSVConfig const kLicenses;
 extern CSVConfig const kLineItem;
 extern CSVConfig const kMixedWithNulls;
 extern CSVConfig const kMushroom;
