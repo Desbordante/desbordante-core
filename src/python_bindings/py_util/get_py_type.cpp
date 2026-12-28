@@ -33,6 +33,7 @@
 #include "core/config/tabular_data/input_tables_type.h"
 #include "core/model/table/column_combination.h"
 #include "core/model/transaction/input_format_type.h"
+#include "core/model/utility_sequence/iutilitysequence_stream.h"
 
 namespace py = pybind11;
 
@@ -137,6 +138,7 @@ py::tuple GetPyType(std::type_index type_index) {
              [] { return MakeTypeTuple(&PyList_Type, py::type::of<model::GddCounterexample>()); }},
             kPyTypePair<std::filesystem::path, &PyUnicode_Type>,
             kPyTypePair<std::vector<std::filesystem::path>, &PyList_Type, &PyUnicode_Type>,
+            kPyTypePair<std::shared_ptr<model::IUtilitySequenceStream>, &PyUnicode_Type>,
             kPyTypePair<std::unordered_set<size_t>, &PySet_Type, &PyLong_Type>,
             kPyTypePair<std::string, &PyUnicode_Type>,
             kPyTypePair<std::vector<std::string>, &PyList_Type, &PyUnicode_Type>,
