@@ -220,7 +220,7 @@ long double AFDMetricCalculator::CalculateFI(model::PLI const* lhs_pli, model::P
     if (num_rows <= 0) throw std::invalid_argument("received non-positive number of rows");
 
     if (rhs_pli->GetNumCluster() < 2) {
-        return 0.L;
+        return 1.L;
     }
 
     auto entropy = rhs_pli->GetEntropy();
