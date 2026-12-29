@@ -6,6 +6,7 @@
 #include "core/algorithms/cind/types.h"
 #include "core/algorithms/fd/afd_metric/afd_metric.h"
 #include "core/algorithms/fd/tane/enums.h"
+#include "core/algorithms/ind/aind_metric/aind_metric.h"
 #include "core/algorithms/md/hymd/enums.h"
 #include "core/algorithms/metric/enums.h"
 #include "core/algorithms/nar/des/enums.h"
@@ -76,5 +77,6 @@ std::string_view const kDODLeftOrdering =
         c<S("Ordering of the left attribute of OC or OD to use\n"), m<algos::od::Ordering>>;
 std::string_view const kDConditionType =
         c<S("CIND condition types to use\n"), m<algos::cind::CondType>>;
+std::string_view const kDAindMeasure = c<S("AIND error measure to use\n"), m<algos::AINDMeasure>>;
 std::string_view const kDAlgoType = c<S("CIND algorithm types to use\n"), m<algos::cind::AlgoType>>;
 }  // namespace config::descriptions

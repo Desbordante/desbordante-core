@@ -2,6 +2,7 @@ add_subdirectory(faida)
 add_subdirectory(ind_verifier)
 add_subdirectory(mind)
 add_subdirectory(spider)
+add_subdirectory(aind_metric)
 
 set(NAME ind)
 desbordante_add_lib(NAME OBJECT)

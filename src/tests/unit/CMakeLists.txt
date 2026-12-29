@@ -509,6 +509,14 @@ desbordante_add_test(
     spdlog::spdlog_header_only
     Boost::headers
 )
+desbordante_add_test(
+    ind.aind_metric_calculator
+    SRCS
+    test_aind_metric_calculator.cpp
+    LIBS
+    ${DESBORDANTE_PREFIX}::ind::aind_metric
+    Boost::headers
+)
 
 # --- Model ---
 desbordante_add_test(

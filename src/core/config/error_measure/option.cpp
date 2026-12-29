@@ -11,4 +11,7 @@ extern CommonOption<PfdErrorMeasureType> const kPfdErrorMeasureOpt{
 
 extern CommonOption<AfdErrorMeasureType> const kAfdErrorMeasureOpt{
         kAfdErrorMeasure, kDAfdErrorMeasure, AfdErrorMeasureType::kG1};
+
+extern CommonOption<AindMeasureType> const kAindMeasureOpt{
+        names::kAindMeasure, descriptions::kDAindMeasure, AindMeasureType::kG3Prime};
 }  // namespace config

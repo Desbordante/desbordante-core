@@ -6,6 +6,8 @@
 #pragma once
 
 #include "core/algorithms/algorithm.h"
+#include "core/algorithms/ind/aind_metric/aind_metric.h"
+#include "core/algorithms/ind/aind_metric/aind_metric_calculator.h"
 #include "core/config/error/type.h"
 #include "core/config/indices/type.h"
 #include "core/config/tabular_data/input_tables_type.h"
@@ -32,6 +34,7 @@ private:
     /* configuration stage fields */
     config::InputTables input_tables_;
     RawIND ind_;
+    AINDMeasure measure_;
 
     /* execution stage fields */
     std::vector<Cluster> violating_clusters_;
