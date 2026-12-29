@@ -3,7 +3,6 @@
 #include <array>
 #include <cstdlib>
 #include <iostream>
-#include <limits>
 #include <memory>
 #include <numeric>
 #include <unordered_map>
@@ -82,7 +81,7 @@ class EulerFD : public FDAlgorithm {
     void LoadDataInternal() final;
     void ExecuteInternal() final;
     void ResetStateFd() final;
-    void MakeExecuteOptsAvailable() final;
+    void MakeExecuteOptsAvailableFDInternal() final;
 
     [[nodiscard]] Bitset BuildAgreeSet(size_t t1, size_t t2) const;
 

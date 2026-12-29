@@ -64,6 +64,15 @@ TYPED_TEST_P(ApproximateFDTest, WorksOnLongDataset) {
     ASSERT_TRUE(CheckFdListEquality(true_fd_collection, algorithm->FdList()));
 }
 
+TYPED_TEST_P(ApproximateFDTest, RespectsMaxLhs) {
+    auto params = TestFixture::GetParamMap(kTestLong);
+    params.emplace(config::names::kMaximumLhs, config::MaxLhsType{0});
+    auto algorithm = algos::CreateAndLoadAlgorithm<TypeParam>(params);
+    algorithm->Execute();
+    // The only dependency in kTestLong has one column on the left.
+    EXPECT_TRUE(algorithm->FdList().empty());
+}
+
 TYPED_TEST_P(ApproximateFDTest, WorksOnWideDataset) {
     // unlukely, eulerfd clusters sampler strategy doesnt work on this type of datasets,
     // so answer of eulerfd will be 0
@@ -94,8 +103,9 @@ TYPED_TEST_P(ApproximateFDTest, ConsistentRepeatedExecution) {
 }
 
 REGISTER_TYPED_TEST_SUITE_P(ApproximateFDTest, ThrowsOnEmpty, ReturnsEmptyOnSingleNonKey,
-                            WorksOnLongDataset, WorksOnWideDataset, LightDatasetsConsistentHash,
-                            HeavyDatasetsConsistentHash, ConsistentRepeatedExecution);
+                            WorksOnLongDataset, RespectsMaxLhs, WorksOnWideDataset,
+                            LightDatasetsConsistentHash, HeavyDatasetsConsistentHash,
+                            ConsistentRepeatedExecution);
 
 using Algorithms = ::testing::Types<algos::EulerFD>;
 INSTANTIATE_TYPED_TEST_SUITE_P(ApproximateFDTest, ApproximateFDTest, Algorithms);
