@@ -11,11 +11,9 @@ EulerFD::EulerFD() : FDAlgorithm(), mlfq_(kQueuesNumber) {
     RegisterOption(config::kTableOpt(&input_table_));
     RegisterOption(config::kEqualNullsOpt(&is_null_equal_null_));
     MakeOptionsAvailable({config::kTableOpt.GetName(), config::kEqualNullsOpt.GetName()});
-
-    max_lhs_ = std::numeric_limits<unsigned int>::max();
 }
 
-void EulerFD::MakeExecuteOptsAvailable() {
+void EulerFD::MakeExecuteOptsAvailableFDInternal() {
     MakeOptionsAvailable({config::kCustomRandomFlagOpt.GetName()});
 }
 
