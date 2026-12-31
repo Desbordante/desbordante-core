@@ -56,7 +56,7 @@ Desbordante support four data types:
 * Probabilistic functional dependencies, with PerTuple and PerValue metrics (discovery and validation)
 * Classic soft functional dependencies (with correlations), with $\rho$ metric ([discovery](https://colab.research.google.com/github/Desbordante/desbordante-core/blob/main/examples/notebooks/Soft_Functional_Dependencies_Mining.ipynb) and validation)
 * Dynamic validation of exact and approximate ($g_1$) functional dependencies
-* Relaxed functional dependencies (discovery)
+* Relaxed functional dependencies ([discovery](https://github.com/Desbordante/desbordante-core/blob/main/examples/basic/mining_ga_rfd.py) and [validation](https://github.com/Desbordante/desbordante-core/blob/main/examples/basic/verifying_rfd.py))
 * Numerical dependencies (validation)
 * Conditional functional dependencies (discovery and validation)
 * Inclusion dependencies
