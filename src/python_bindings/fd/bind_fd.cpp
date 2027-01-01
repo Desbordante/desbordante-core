@@ -18,6 +18,7 @@
 #include "core/algorithms/fd/fd_algorithm.h"
 #include "core/algorithms/fd/fd_mine/fd_mine.h"
 #include "core/algorithms/fd/fdep/fdep.h"
+#include "core/algorithms/fd/fdhits/fdhits.h"
 #include "core/algorithms/fd/fun/fun.h"
 #include "core/algorithms/fd/hyfd/hyfd.h"
 #include "core/algorithms/fd/pyro/pyro.h"
@@ -82,10 +83,10 @@ void BindFd(py::module_& main_module) {
                     }));
 
     static constexpr auto kPyroName = "Pyro";
-    auto fd_algos_module =
-            BindPrimitive<hyfd::HyFD, Aid, EulerFD, Depminer, DFD, FastFDs, FDep, FdMine, FUN,
-                          Pyro>(fd_module, &FDAlgorithm::SortedFdList, "FdAlgorithm", "get_fds",
-                                {"HyFD", "Aid", "EulerFD", "Depminer", "DFD", "FastFDs", "FDep",
-                                 "FdMine", "FUN", kPyroName});
+    auto fd_algos_module = BindPrimitive<hyfd::HyFD, Aid, EulerFD, Depminer, DFD, FastFDs, FDep,
+                                         FdMine, FUN, Pyro, fd::fdhits::FDHits>(
+            fd_module, &FDAlgorithm::SortedFdList, "FdAlgorithm", "get_fds",
+            {"HyFD", "Aid", "EulerFD", "Depminer", "DFD", "FastFDs", "FDep", "FdMine", "FUN",
+             kPyroName, "FDHits"});
 }
 }  // namespace python_bindings
