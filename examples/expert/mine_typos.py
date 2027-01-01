@@ -73,6 +73,10 @@ def get_squashed_sorted_filtered_clusters(dataset: pandas.DataFrame, lhs_indices
         # Sort descending on count, ascending on rhs value
         return -count, rhs
 
+    def is_value_close(value_count_pair):
+        value, _ = value_count_pair
+        return metric(most_common_value, value) < RADIUS
+
     fd_verifier = desbordante.fd_verification.algorithms.FDVerifier()
     fd_verifier.load_data(table=dataset)
     fd_verifier.execute(lhs_indices=lhs_indices, rhs_indices=[rhs_index])
@@ -97,10 +101,6 @@ def get_squashed_sorted_filtered_clusters(dataset: pandas.DataFrame, lhs_indices
         sorted_rhs_counts = sorted(rhs_counts.items(), key=count_key)
 
         most_common_value, _ = sorted_rhs_counts[0]
-        
-        def is_value_close(value_count_pair):
-            value, _ = value_count_pair
-            return metric(most_common_value, value) < RADIUS
                 
         close_value_pairs = list(filter(is_value_close, islice(sorted_rhs_counts, 1, None)))
         if not close_value_pairs:
